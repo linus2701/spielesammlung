@@ -5,8 +5,6 @@ echo ==================================================
 echo      SPIELESAMMLUNG - INSTALLER ^& UPDATER
 echo ==================================================
 echo.
-echo Lade die neueste Version herunter... (Kein Login noetig)
-echo.
 
 set "APP_DIR=%LOCALAPPDATA%\Spielesammlung"
 set "ZIP_URL=https://github.com"
@@ -17,16 +15,30 @@ if not exist "%APP_DIR%" mkdir "%APP_DIR%"
 if exist "%ZIP_FILE%" del /f /q "%ZIP_FILE%"
 if exist "%EXTRACT_DIR%" rmdir /s /q "%EXTRACT_DIR%"
 
+echo Lade Dateien von GitHub herunter...
 powershell -NoProfile -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '%ZIP_URL%' -OutFile '%ZIP_FILE%'"
+
 if not exist "%ZIP_FILE%" (
     color 0C
-    echo [FEHLER] Download fehlgeschlagen. Bitte Internetverbindung pruefen!
+    echo [FEHLER] Download fehlgeschlagen! Bitte Internetverbindung pruefen.
     pause
     exit /b
 )
 
 powershell -NoProfile -Command "Expand-Archive -Path '%ZIP_FILE%' -DestinationPath '%EXTRACT_DIR%' -Force"
-xcopy "%EXTRACT_DIR%\spielesammlung-main\*" "%APP_DIR%\" /E /Y /I >nul
+
+for /d %%D in ("%EXTRACT_DIR%\*") do (
+    if exist "%%D\index.html" (
+        xcopy "%%D\*" "%APP_DIR%\" /E /Y /I >nul
+    )
+)
+
+if not exist "%APP_DIR%\index.html" (
+    color 0C
+    echo [FEHLER] Entpacken fehlgeschlagen!
+    pause
+    exit /b
+)
 
 copy /Y "%~f0" "%APP_DIR%\Updater.bat" >nul
 
@@ -40,8 +52,6 @@ del /f /q "%ZIP_FILE%" >nul 2>&1
 rmdir /s /q "%EXTRACT_DIR%" >nul 2>&1
 
 echo.
-echo [FERTIG] Installation / Update erfolgreich!
-echo Tipp: Rechtsklick auf 'Spielesammlung' auf dem Desktop -^> 'An Taskleiste anheften'.
-echo.
+echo [FERTIG] Installation erfolgreich! Starte App...
 start "" "%BROWSER%" --app="%APP_DIR%\index.html"
 exit
