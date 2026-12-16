@@ -1,3 +1,4 @@
+<!-- === TEIL 1: HTML-KOPF & BASIS-DESIGN === -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -67,6 +68,7 @@
             border-radius: 8px; font-weight: bold; cursor: pointer;
         }
         .exit-btn:hover { background: #ff5773; }
+<!-- === TEIL 2: UPDATE-BOX, SPIELE-KARTEN & MODALS-CSS === -->
         .update-box {
             background: var(--panel-bg); border: 1px solid var(--panel-border);
             border-radius: 12px; padding: 15px 20px; width: 350px;
@@ -141,6 +143,7 @@
         .reset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     </style>
 </head>
+<!-- === TEIL 3: SEITEN-STRUKTUR & EINSTELLUNGEN-FENSTER === -->
 <body>
     <div class="top-bar">
         <div class="left-header">
@@ -208,7 +211,7 @@
             <button class="btn-small" style="background:#475569; width:100%; padding:9px;" onclick="closeSettingsModal()">Schließen</button>
         </div>
     </div>
-
+<!-- === TEIL 4: POPUP-FENSTER (NEUES SPIEL, ACCOUNT, ADMIN, UPDATE) === -->
     <div class="modal-bg hidden" id="new-game-modal">
         <div class="modal-box">
             <h2>➕ Neues Spiel erstellen</h2>
@@ -221,6 +224,7 @@
             </div>
         </div>
     </div>
+
     <div class="modal-bg hidden" id="auth-modal">
         <div class="modal-box">
             <h2>👤 Account</h2>
@@ -262,6 +266,18 @@
         </div>
     </div>
 
+    <div class="modal-bg hidden" id="update-popup-modal">
+        <div class="modal-box" style="border-color:#22c55e;">
+            <h2>🚀 Neues Update verfügbar!</h2>
+            <div id="up-pop-text" style="font-size:0.92rem; line-height:1.45;"></div>
+            <p style="font-size:0.8rem; color:var(--text-muted);">Klicke auf Herunterladen und starte danach die heruntergeladene Datei <strong>Spielesammlung_Installer.bat</strong> (Account & Highscores bleiben erhalten!).</p>
+            <div style="display:flex; gap:8px; margin-top:4px;">
+                <a href="https://githubusercontent.com" download="Spielesammlung_Installer.bat" class="btn-small" style="flex:1; padding:10px; background:#16a34a; text-align:center; text-decoration:none;">⬇️ Update herunterladen</a>
+                <button class="btn-small" style="background:#475569;" onclick="document.getElementById('update-popup-modal').classList.add('hidden')">Später</button>
+            </div>
+        </div>
+    </div>
+<!-- === TEIL 5: MUSIK-PLAYER & EINSTELLUNGEN-LOGIK === -->
     <script src="config.js"></script>
     <script>
         const SECRET_KEY = "MzIxbmltZGE=";
@@ -332,6 +348,7 @@
 
         function startBgMusic() { bgAudio.volume = settings.volume ?? 0.4; bgAudio.play().catch(() => {}); }
         function stopBgMusic() { bgAudio.pause(); }
+
         function changeVolume(val) {
             settings.volume = Math.max(0, Math.min(1, Number(val) / 100));
             bgAudio.volume = settings.volume;
@@ -353,47 +370,36 @@
             document.getElementById("settings-modal").classList.remove("hidden");
         }
         function closeSettingsModal() { document.getElementById("settings-modal").classList.add("hidden"); }
-
+<!-- === TEIL 6: DATEN-SPEICHER, ACCOUNTS & ADMIN-FUNKTIONEN === -->
         function changeAccountPassword() {
             const msg = document.getElementById("settings-msg");
             if (!currentUser) return;
             const oldPw = document.getElementById("old-pw").value;
             const newPw = document.getElementById("new-pw").value;
             const key = currentUser.name.toLowerCase();
-
-            if (!accounts[key] || accounts[key].pass !== oldPw) {
-                msg.style.color = "#ef4444"; msg.textContent = "Aktuelles Passwort stimmt nicht!"; return;
-            }
-            if (newPw.length < 3) {
-                msg.style.color = "#ef4444"; msg.textContent = "Neues Passwort braucht mindestens 3 Zeichen."; return;
-            }
+            if (!accounts[key] || accounts[key].pass !== oldPw) { msg.style.color = "#ef4444"; msg.textContent = "Aktuelles Passwort stimmt nicht!"; return; }
+            if (newPw.length < 3) { msg.style.color = "#ef4444"; msg.textContent = "Neues Passwort braucht mindestens 3 Zeichen."; return; }
             accounts[key].pass = newPw;
             localStorage.setItem("spielesammlung_accounts", JSON.stringify(accounts));
-            document.getElementById("old-pw").value = "";
-            document.getElementById("new-pw").value = "";
+            document.getElementById("old-pw").value = ""; document.getElementById("new-pw").value = "";
             msg.style.color = "#22c55e"; msg.textContent = "✅ Passwort erfolgreich geändert!";
         }
 
         function resetSingleGame(target) {
             const msg = document.getElementById("settings-msg");
             msg.style.color = "#22c55e";
-            if (target === "snacke") {
-                localStorage.removeItem("snacke_stats");
-                msg.textContent = "✅ Snacke Highscore & Missionen zurückgesetzt.";
-            } else if (target === "angrybirds") {
-                localStorage.removeItem("angrybirds_lvl");
-                msg.textContent = "✅ Angry Birds Level-Fortschritt zurückgesetzt.";
-            } else {
-                localStorage.removeItem("snacke_stats");
-                localStorage.removeItem("angrybirds_lvl");
-                msg.textContent = "✅ Alle Highscores & Spielstände zurückgesetzt.";
-            }
+            if (target === "snacke") { localStorage.removeItem("snacke_stats"); msg.textContent = "✅ Snacke Highscore & Missionen zurückgesetzt."; }
+            else if (target === "angrybirds") { localStorage.removeItem("angrybirds_lvl"); localStorage.removeItem("angrybirds_missions"); msg.textContent = "✅ Angry Birds Fortschritt & Missionen zurückgesetzt."; }
+            else { localStorage.removeItem("snacke_stats"); localStorage.removeItem("angrybirds_lvl"); localStorage.removeItem("angrybirds_missions"); msg.textContent = "✅ Alle Highscores & Spielstände zurückgesetzt."; }
         }
 
-        let baseConfig = (typeof SPIELESAMMLUNG !== "undefined") ? SPIELESAMMLUNG : {
-            version: "v1.2", updates: ["Willkommen!"], spiele: []
-        };
-        let appData = JSON.parse(localStorage.getItem("app_config_data")) || {
+        let baseConfig = (typeof SPIELESAMMLUNG !== "undefined") ? SPIELESAMMLUNG : { version: "v1.2", updates: ["Willkommen!"], spiele: [] };
+        let storedData = JSON.parse(localStorage.getItem("app_config_data"));
+        if (storedData && storedData.version !== baseConfig.version) {
+            localStorage.removeItem("app_config_data");
+            storedData = null;
+        }
+        let appData = storedData || {
             version: baseConfig.version,
             updates: [...baseConfig.updates],
             spiele: baseConfig.spiele.map(s => ({ ...s }))
@@ -405,18 +411,13 @@
         let adminModeActive = savedAdminFlag !== null ? (savedAdminFlag === "true") : !!(currentUser && currentUser.isAdmin);
         let editingGameIdx = -1;
 
-        function setAdminState(state) {
-            adminModeActive = state;
-            localStorage.setItem("admin_mode_active", adminModeActive ? "true" : "false");
-        }
+        function setAdminState(state) { adminModeActive = state; localStorage.setItem("admin_mode_active", adminModeActive ? "true" : "false"); }
         function saveAppData() { localStorage.setItem("app_config_data", JSON.stringify(appData)); renderAll(); }
 
         window.addEventListener("keydown", e => {
-            if ((e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "k") ||
-                (e.ctrlKey && e.altKey && e.key.toLowerCase() === "a")) {
+            if ((e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "k") || (e.ctrlKey && e.altKey && e.key.toLowerCase() === "a")) {
                 e.preventDefault();
-                document.getElementById("cmd-msg").textContent = "";
-                document.getElementById("cmd-input").value = "";
+                document.getElementById("cmd-msg").textContent = ""; document.getElementById("cmd-input").value = "";
                 document.getElementById("cmd-modal").classList.remove("hidden");
                 setTimeout(() => document.getElementById("cmd-input").focus(), 50);
             }
@@ -426,14 +427,12 @@
         function closeCmdModal() { document.getElementById("cmd-modal").classList.add("hidden"); }
 
         function runSecretCommand() {
-            const val = document.getElementById("cmd-input").value.trim();
-            const msg = document.getElementById("cmd-msg");
+            const val = document.getElementById("cmd-input").value.trim(), msg = document.getElementById("cmd-msg");
             if (val.toLowerCase() === "reset") { localStorage.removeItem("app_config_data"); location.reload(); return; }
             if (val.toLowerCase() === "entfernen") {
                 setAdminState(false);
                 if (currentUser) {
-                    currentUser.isAdmin = false;
-                    localStorage.setItem("aktive_session", JSON.stringify(currentUser));
+                    currentUser.isAdmin = false; localStorage.setItem("aktive_session", JSON.stringify(currentUser));
                     const k = currentUser.name.toLowerCase();
                     if (accounts[k]) { accounts[k].isAdmin = false; localStorage.setItem("spielesammlung_accounts", JSON.stringify(accounts)); }
                 }
@@ -442,26 +441,19 @@
             if (checkSecret(val)) {
                 setAdminState(true);
                 if (currentUser) {
-                    currentUser.isAdmin = true;
-                    localStorage.setItem("aktive_session", JSON.stringify(currentUser));
+                    currentUser.isAdmin = true; localStorage.setItem("aktive_session", JSON.stringify(currentUser));
                     const k = currentUser.name.toLowerCase();
                     if (accounts[k]) { accounts[k].isAdmin = true; localStorage.setItem("spielesammlung_accounts", JSON.stringify(accounts)); }
                 }
                 closeCmdModal(); renderAll();
             } else { msg.textContent = "Zugriff verweigert: Falsches Passwort."; }
         }
-        function openAuthModal() {
-            document.getElementById("auth-err").textContent = "";
-            document.getElementById("auth-name").value = "";
-            document.getElementById("auth-pass").value = "";
-            document.getElementById("auth-modal").classList.remove("hidden");
-        }
+
+        function openAuthModal() { document.getElementById("auth-err").textContent = ""; document.getElementById("auth-name").value = ""; document.getElementById("auth-pass").value = ""; document.getElementById("auth-modal").classList.remove("hidden"); }
         function closeAuthModal() { document.getElementById("auth-modal").classList.add("hidden"); }
 
         function submitAuth() {
-            const rawName = document.getElementById("auth-name").value.trim();
-            const pass = document.getElementById("auth-pass").value;
-            const err = document.getElementById("auth-err");
+            const rawName = document.getElementById("auth-name").value.trim(), pass = document.getElementById("auth-pass").value, err = document.getElementById("auth-err");
             if (rawName.length < 2) { err.textContent = "Name muss mindestens 2 Zeichen haben."; return; }
             if (pass.length < 3) { err.textContent = "Passwort muss mindestens 3 Zeichen haben."; return; }
             const key = rawName.toLowerCase();
@@ -473,17 +465,14 @@
                 accounts[key] = { name: rawName, pass: pass, isAdmin: false };
                 localStorage.setItem("spielesammlung_accounts", JSON.stringify(accounts));
             }
-            localStorage.setItem("aktive_session", JSON.stringify(currentUser));
-            setAdminState(currentUser.isAdmin);
+            localStorage.setItem("aktive_session", JSON.stringify(currentUser)); setAdminState(currentUser.isAdmin);
             closeAuthModal(); renderAll();
         }
-
+<!-- === TEIL 7: SPIEL-GENERATOR, RENDERING & ONLINE-UPDATE-CHECK === -->
         function logout() { currentUser = null; setAdminState(false); localStorage.removeItem("aktive_session"); renderAll(); }
         function toggleAdminMode() { setAdminState(!adminModeActive); renderAll(); }
-
         function addLogEntry() {
-            const inp = document.getElementById("new-log-text");
-            const ver = document.getElementById("new-ver-text");
+            const inp = document.getElementById("new-log-text"), ver = document.getElementById("new-ver-text");
             if (ver && ver.value.trim() !== "") appData.version = ver.value.trim();
             if (inp && inp.value.trim() !== "") { appData.updates.unshift(inp.value.trim()); inp.value = ""; }
             saveAppData();
@@ -497,106 +486,35 @@
             document.getElementById("edit-game-title").value = appData.spiele[idx].titel;
             document.getElementById("edit-game-desc").value = appData.spiele[idx].beschreibung;
             document.getElementById("edit-game-modal").classList.remove("hidden");
-            setTimeout(() => document.getElementById("edit-game-desc").focus(), 50);
         }
         function closeEditModal() { document.getElementById("edit-game-modal").classList.add("hidden"); editingGameIdx = -1; }
         function saveGameEdit() {
             if (editingGameIdx < 0) return;
-            const newTitle = document.getElementById("edit-game-title").value.trim();
-            const newDesc = document.getElementById("edit-game-desc").value.trim();
+            const newTitle = document.getElementById("edit-game-title").value.trim(), newDesc = document.getElementById("edit-game-desc").value.trim();
             if (newTitle !== "") appData.spiele[editingGameIdx].titel = newTitle;
             if (newDesc !== "") appData.spiele[editingGameIdx].beschreibung = newDesc;
             closeEditModal(); saveAppData();
         }
 
-        function openNewGameModal() {
-            document.getElementById("ng-title").value = "";
-            document.getElementById("ng-desc").value = "";
-            document.getElementById("new-game-modal").classList.remove("hidden");
-            setTimeout(() => document.getElementById("ng-title").focus(), 50);
-        }
+        function openNewGameModal() { document.getElementById("ng-title").value = ""; document.getElementById("ng-desc").value = ""; document.getElementById("new-game-modal").classList.remove("hidden"); }
         function closeNewGameModal() { document.getElementById("new-game-modal").classList.add("hidden"); }
-
         function createNewGame() {
-            const title = document.getElementById("ng-title").value.trim();
-            const desc = document.getElementById("ng-desc").value.trim() || "Neues Spiel in Arbeit";
+            const title = document.getElementById("ng-title").value.trim(), desc = document.getElementById("ng-desc").value.trim() || "Neues Spiel in Arbeit";
             if (title.length < 2) return;
-            const slug = title.toLowerCase()
-                .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
-                .replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "neues_spiel";
-
-            appData.spiele.push({
-                titel: title, beschreibung: desc,
-                datei: `spiele/${slug}.html`, bild: `assets/${slug}.png`, comingSoon: true
-            });
-            closeNewGameModal();
-            saveAppData();
-            downloadGameTemplate(title, slug);
-        }
-
-        function downloadGameTemplate(title, slug) {
-            const tpl = `<!DOCTYPE html>
-<html lang="de">
-<head>
-    <meta charset="UTF-8">
-    <title>${title}</title>
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; user-select: none; }
-        body { background: #0d131a; color: white; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 15px; }
-        .top-nav { width: 800px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        .back-btn { background: #2b3a55; color: white; text-decoration: none; padding: 8px 16px; border-radius: 8px; font-weight: bold; }
-        .hud { background: rgba(255,255,255,0.07); padding: 8px 16px; border-radius: 10px; display: flex; gap: 18px; font-weight: bold; }
-        canvas { background: #111927; border: 3px solid #2b3a55; border-radius: 14px; display: block; }
-    </style>
-</head>
-<body>
-    <div class="top-nav">
-        <a href="../index.html" class="back-btn">⬅ Hauptmenü</a>
-        <div class="hud">
-            <span>Spieler: <strong id="player-name" style="color:#38bdf8;">Gast</strong></span>
-            <span>Punkte: <strong id="score" style="color:#facc15;">0</strong></span>
-        </div>
-    </div>
-    <canvas id="game" width="800" height="480"></canvas>
-    <script>
-        const canvas = document.getElementById("game");
-        const ctx = canvas.getContext("2d");
-        const session = JSON.parse(localStorage.getItem("aktive_session") || "null");
-        if (session) document.getElementById("player-name").textContent = session.name;
-        const isAdmin = localStorage.getItem("admin_mode_active") === "true";
-
-        function loop() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = "white";
-            ctx.font = "24px Segoe UI";
-            ctx.textAlign = "center";
-            ctx.fillText("${title} - Bereit zum Coden!", canvas.width / 2, canvas.height / 2);
-            requestAnimationFrame(loop);
-        }
-        loop();
-    <\/script>
-</body>
-</html>`;
-            const blob = new Blob([tpl], { type: "text/html" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url; a.download = `${slug}.html`; a.click();
-            URL.revokeObjectURL(url);
+            const slug = title.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "neues_spiel";
+            appData.spiele.push({ titel: title, beschreibung: desc, datei: `spiele/${slug}.html`, bild: `assets/${slug}.png`, comingSoon: true });
+            closeNewGameModal(); saveAppData();
+            const tpl = `<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><title>${title}</title></head><body style="background:#0d131a;color:white;font-family:sans-serif;text-align:center;padding:40px;"><a href="../index.html" style="color:#38bdf8;">⬅ Hauptmenü</a><h1>${title}</h1></body></html>`;
+            const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([tpl], { type: "text/html" })); a.download = `${slug}.html`; a.click();
         }
 
         function downloadConfigFile() {
-            const exportObj = { version: appData.version, updates: appData.updates, spiele: appData.spiele };
-            const codeText = "const SPIELESAMMLUNG = " + JSON.stringify(exportObj, null, 4) + ";\n";
-            const blob = new Blob([codeText], { type: "application/javascript" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url; a.download = "config.js"; a.click();
-            URL.revokeObjectURL(url);
+            const codeText = "const SPIELESAMMLUNG = " + JSON.stringify({ version: appData.version, updates: appData.updates, spiele: appData.spiele }, null, 4) + ";\n";
+            const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([codeText], { type: "application/javascript" })); a.download = "config.js"; a.click();
         }
 
         function renderAll() {
-            const accBar = document.getElementById("account-bar");
-            const hasAdmin = (currentUser && currentUser.isAdmin) || adminModeActive;
+            const accBar = document.getElementById("account-bar"), hasAdmin = (currentUser && currentUser.isAdmin) || adminModeActive;
             if (!currentUser) {
                 accBar.innerHTML = `<span style="color:var(--text-muted); font-size:0.9rem;">👤 Gast</span> <button class="btn-small" onclick="openAuthModal()">Account erstellen / Login</button> ${adminModeActive ? `<button class="btn-small btn-admin-toggle active" onclick="toggleAdminMode()">Admin-Modus: AN</button>` : ""}`;
             } else {
@@ -605,66 +523,55 @@
             }
 
             document.getElementById("version-tag").textContent = appData.version;
-            const updateList = document.getElementById("update-list");
-            updateList.innerHTML = "";
+            const updateList = document.getElementById("update-list"); updateList.innerHTML = "";
             appData.updates.forEach((text, idx) => {
                 const li = document.createElement("li"); li.textContent = text;
-                if (adminModeActive) {
-                    const del = document.createElement("button"); del.className = "del-log-btn"; del.textContent = "✖";
-                    del.onclick = () => removeLogEntry(idx); li.appendChild(del);
-                }
+                if (adminModeActive) { const del = document.createElement("button"); del.className = "del-log-btn"; del.textContent = "✖"; del.onclick = () => removeLogEntry(idx); li.appendChild(del); }
                 updateList.appendChild(li);
             });
-            const adminPanel = document.getElementById("admin-log-panel");
-            adminPanel.innerHTML = adminModeActive ? `<div class="admin-log-tools">
-                <div class="admin-row">
-                    <input class="admin-input" id="new-ver-text" style="max-width:75px;" value="${appData.version}" placeholder="v1.3">
-                    <input class="admin-input" id="new-log-text" placeholder="Neuer Update-Eintrag...">
-                    <button class="btn-small" onclick="addLogEntry()">+</button>
-                </div>
-                <button class="btn-small" style="background:#16a34a; width:100%;" onclick="downloadConfigFile()">💾 Saubere config.js für Spieler speichern</button>
-            </div>` : "";
 
-            const grid = document.getElementById("game-grid");
-            grid.innerHTML = "";
+            document.getElementById("admin-log-panel").innerHTML = adminModeActive ? `<div class="admin-log-tools"><div class="admin-row"><input class="admin-input" id="new-ver-text" style="max-width:75px;" value="${appData.version}" placeholder="v1.3"><input class="admin-input" id="new-log-text" placeholder="Neuer Update-Eintrag..."><button class="btn-small" onclick="addLogEntry()">+</button></div><button class="btn-small" style="background:#16a34a; width:100%;" onclick="downloadConfigFile()">💾 Saubere config.js für Spieler speichern</button></div>` : "";
+
+            const grid = document.getElementById("game-grid"); grid.innerHTML = "";
             appData.spiele.forEach((spiel, idx) => {
-                const isSoon = !!spiel.comingSoon;
-                const lockedForUser = isSoon && !adminModeActive;
-                const card = document.createElement("a");
-                card.href = lockedForUser ? "#" : spiel.datei;
-                card.className = "game-card" + (lockedForUser ? " soon" : "");
+                const isSoon = !!spiel.comingSoon, lockedForUser = isSoon && !adminModeActive;
+                const card = document.createElement("a"); card.href = lockedForUser ? "#" : spiel.datei; card.className = "game-card" + (lockedForUser ? " soon" : "");
                 if (lockedForUser) card.onclick = e => e.preventDefault();
-                card.innerHTML = `${isSoon ? '<div class="soon-banner">COMING SOON</div>' : ''}
-                    <img class="game-img" src="${spiel.bild}" alt="${spiel.titel}" onerror="this.outerHTML='<div class=\\'game-img\\'>🕹️</div>'">
-                    <div class="game-info"><h3>${spiel.titel}</h3><p>${spiel.beschreibung}</p></div>`;
+                card.innerHTML = `${isSoon ? '<div class="soon-banner">COMING SOON</div>' : ''}<img class="game-img" src="${spiel.bild}" alt="${spiel.titel}" onerror="this.outerHTML='<div class=\\'game-img\\'>🕹️</div>'"><div class="game-info"><h3>${spiel.titel}</h3><p>${spiel.beschreibung}</p></div>`;
                 if (adminModeActive) {
                     const actions = document.createElement("div"); actions.className = "admin-card-actions";
-                    const toggleBtn = document.createElement("button"); toggleBtn.className = "admin-card-btn";
-                    toggleBtn.textContent = isSoon ? "🔓 Coming Soon AUS" : "🔒 Coming Soon AN";
-                    toggleBtn.onclick = (e) => toggleComingSoon(idx, e);
-                    const editBtn = document.createElement("button"); editBtn.className = "admin-card-btn edit";
-                    editBtn.textContent = "✏️ Beschreibung bearbeiten";
-                    editBtn.onclick = (e) => openEditModal(idx, e);
-                    const delBtn = document.createElement("button"); delBtn.className = "admin-card-btn del";
-                    delBtn.textContent = "🗑️ Spiel entfernen";
-                    delBtn.onclick = (e) => deleteGame(idx, e);
-                    actions.appendChild(toggleBtn); actions.appendChild(editBtn); actions.appendChild(delBtn); card.appendChild(actions);
+                    actions.innerHTML = `<button class="admin-card-btn" onclick="toggleComingSoon(${idx}, event)">${isSoon ? "🔓 Coming Soon AUS" : "🔒 Coming Soon AN"}</button><button class="admin-card-btn edit" onclick="openEditModal(${idx}, event)">✏️ Beschreibung bearbeiten</button><button class="admin-card-btn del" onclick="deleteGame(${idx}, event)">🗑️ Spiel entfernen</button>`;
+                    card.appendChild(actions);
                 }
                 grid.appendChild(card);
             });
 
             if (adminModeActive) {
-                const addCard = document.createElement("div");
-                addCard.className = "add-game-card";
-                addCard.innerHTML = `<span>+</span><strong>Neues Spiel erstellen</strong>`;
-                addCard.onclick = openNewGameModal;
+                const addCard = document.createElement("div"); addCard.className = "add-game-card";
+                addCard.innerHTML = `<span>+</span><strong>Neues Spiel erstellen</strong>`; addCard.onclick = openNewGameModal;
                 grid.appendChild(addCard);
             }
+        }
+
+        async function checkForOnlineUpdate() {
+            try {
+                const res = await fetch("https://githubusercontent.com" + Date.now());
+                if (!res.ok) return;
+                const jsText = await res.text();
+                const jsonPart = jsText.replace(/^[\s\S]*?const\s+SPIELESAMMLUNG\s*=\s*/, "").replace(/;\s*$/, "");
+                const remoteConfig = JSON.parse(jsonPart);
+                if (remoteConfig.version && remoteConfig.version !== appData.version) {
+                    const logHtml = (remoteConfig.updates || []).slice(0, 4).map(u => `<li>${u}</li>`).join("");
+                    document.getElementById("up-pop-text").innerHTML = `Neue Version <strong>${remoteConfig.version}</strong> ist online (du hast ${appData.version}):<ul style="margin-top:8px; padding-left:18px; color:var(--text-muted);">${logHtml}</ul>`;
+                    document.getElementById("update-popup-modal").classList.remove("hidden");
+                }
+            } catch (e) {}
         }
 
         applySettings();
         if (settings.music) window.addEventListener("pointerdown", () => startBgMusic(), { once: true });
         renderAll();
+        checkForOnlineUpdate();
     </script>
 </body>
 </html>
