@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Spielesammlung</title>
+    <style>
+        :root {
+            --bg-grad: radial-gradient(circle at top, #1e2746, #0f1322);
+            --text-main: #ffffff;
+            --text-muted: #a0aec0;
+            --panel-bg: rgba(255, 255, 255, 0.07);
+            --panel-border: rgba(0, 210, 255, 0.3);
+            --card-bg: #16213e;
+            --card-border: #233567;
+            --modal-bg: #1e293b;
+            --input-bg: #0f172a;
+        }
+        body.light-mode {
+            --bg-grad: radial-gradient(circle at top, #e0f2fe, #cbd5e1);
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --panel-bg: rgba(255, 255, 255, 0.85);
+            --panel-border: rgba(2, 132, 199, 0.35);
+            --card-bg: #ffffff;
+            --card-border: #94a3b8;
+            --modal-bg: #f8fafc;
+            --input-bg: #e2e8f0;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; user-select: none; }
+        body {
+            background: var(--bg-grad);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 30px 45px;
+            transition: background 0.25s, color 0.25s;
+        }
+        .top-bar { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 35px; gap: 20px; }
+        .left-header { display: flex; flex-direction: column; gap: 12px; }
+        .title-box h1 { font-size: 2.4rem; color: #0284c7; text-shadow: 0 0 15px rgba(0,210,255,0.25); }
+        body:not(.light-mode) .title-box h1 { color: #00d2ff; }
+        .title-box p { color: var(--text-muted); margin-top: 4px; }
+
+        .account-bar {
+            display: flex; align-items: center; gap: 10px;
+            background: var(--panel-bg); padding: 8px 14px;
+            border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.25); width: fit-content;
+        }
+        .badge-admin { background: #facc15; color: #0f172a; padding: 2px 8px; border-radius: 6px; font-weight: bold; font-size: 0.8rem; }
+        .btn-small {
+            background: #2563eb; color: white; border: none; padding: 6px 12px;
+            border-radius: 7px; font-weight: bold; cursor: pointer; font-size: 0.85rem;
+        }
+        .btn-small:hover { filter: brightness(1.12); }
+        .btn-admin-toggle { background: #475569; }
+        .btn-admin-toggle.active { background: #eab308; color: #0f172a; }
+        .btn-logout { background: #dc2626; }
+
+        .right-panel { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+        .top-actions { display: flex; gap: 10px; }
+        .settings-btn {
+            background: #334155; color: white; border: none; padding: 8px 15px;
+            border-radius: 8px; font-weight: bold; cursor: pointer;
+        }
+        .settings-btn:hover { background: #475569; }
+        .exit-btn {
+            background: #e94560; color: white; border: none; padding: 8px 16px;
+            border-radius: 8px; font-weight: bold; cursor: pointer;
+        }
+        .exit-btn:hover { background: #ff5773; }
+        .update-box {
+            background: var(--panel-bg); border: 1px solid var(--panel-border);
+            border-radius: 12px; padding: 15px 20px; width: 350px;
+        }
+        .update-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 10px; border-bottom: 1px solid rgba(148,163,184,0.2); padding-bottom: 6px;
+        }
+        .version-badge { background: #00d2ff; color: #0f1322; padding: 2px 8px; border-radius: 6px; font-size: 0.85rem; font-weight: bold; }
+        .update-box ul { padding-left: 18px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; }
+        .update-box li { margin-bottom: 4px; }
+        .del-log-btn { background: #ef4444; color: white; border: none; border-radius: 4px; padding: 0 5px; margin-left: 6px; cursor: pointer; font-size: 0.75rem; }
+        .admin-log-tools { margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(250, 204, 21, 0.5); display: flex; flex-direction: column; gap: 8px; }
+        .admin-row { display: flex; gap: 6px; }
+        .admin-input { background: var(--input-bg); border: 1px solid #475569; color: var(--text-main); padding: 6px 8px; border-radius: 6px; font-size: 0.85rem; flex: 1; }
+
+        .game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 25px; max-width: 1150px; margin: 0 auto; }
+        .game-card {
+            position: relative; background: var(--card-bg); border: 2px solid var(--card-border);
+            border-radius: 16px; overflow: hidden; text-decoration: none; color: var(--text-main);
+            transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s; display: flex; flex-direction: column;
+        }
+        .game-card:not(.soon):hover { transform: translateY(-6px); border-color: #00d2ff; box-shadow: 0 10px 25px rgba(0, 210, 255, 0.25); }
+        .game-card.soon { opacity: 0.65; cursor: not-allowed; }
+        .soon-banner {
+            position: absolute; top: 14px; right: -32px; background: #f59e0b; color: #0f172a;
+            font-weight: bold; font-size: 0.75rem; padding: 4px 36px; transform: rotate(35deg);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.5); z-index: 2;
+        }
+        .admin-card-actions { display: flex; flex-direction: column; z-index: 3; }
+        .admin-card-btn { background: #eab308; color: #0f172a; border: none; padding: 7px; font-weight: bold; cursor: pointer; font-size: 0.8rem; }
+        .admin-card-btn.edit { background: #38bdf8; border-top: 1px solid rgba(15, 23, 42, 0.2); }
+        .admin-card-btn.del { background: #ef4444; color: white; border-top: 1px solid rgba(15, 23, 42, 0.2); }
+        .game-img {
+            width: 100%; height: 150px; object-fit: cover;
+            background: linear-gradient(135deg, #0f3460, #533483);
+            display: flex; align-items: center; justify-content: center; font-size: 3rem;
+        }
+        .game-info { padding: 16px; flex: 1; }
+        .game-info h3 { font-size: 1.3rem; margin-bottom: 6px; }
+        .game-info p { font-size: 0.9rem; color: var(--text-muted); }
+
+        .add-game-card {
+            border: 2px dashed #eab308; background: rgba(234, 179, 8, 0.08); border-radius: 16px;
+            min-height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 10px; cursor: pointer; color: #facc15; transition: transform 0.2s, background 0.2s;
+        }
+        .add-game-card:hover { transform: translateY(-6px); background: rgba(234, 179, 8, 0.16); }
+        .add-game-card span { font-size: 3.5rem; line-height: 1; }
+
+        .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: flex; align-items: center; justify-content: center; z-index: 50; }
+        .modal-bg.hidden { display: none; }
+        .modal-box {
+            background: var(--modal-bg); color: var(--text-main); border: 2px solid #38bdf8;
+            border-radius: 14px; padding: 22px; width: 420px; max-height: 92vh; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .modal-box.cmd-box { background: #090d16; color: white; border-color: #facc15; font-family: Consolas, monospace; }
+        .modal-box h2 { color: #0284c7; }
+        body:not(.light-mode) .modal-box h2 { color: #38bdf8; }
+        .modal-box.cmd-box h2 { color: #facc15; font-size: 1.2rem; }
+        .modal-box input, .modal-box textarea {
+            background: var(--input-bg); border: 1px solid #64748b; color: var(--text-main);
+            padding: 8px 10px; border-radius: 8px; font-size: 0.9rem; resize: none;
+        }
+        .modal-box.cmd-box input { background: #0f172a; font-family: Consolas, monospace; border-color: #facc15; color: #4ade80; }
+        .modal-err { color: #ef4444; font-size: 0.85rem; min-height: 18px; }
+        .setting-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px 10px; background: rgba(148, 163, 184, 0.1); border-radius: 8px; font-size: 0.9rem; gap: 8px;
+        }
+        .reset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="left-header">
+            <div class="title-box">
+                <h1>🎮 Spielesammlung</h1>
+                <p>Wähle ein Spiel aus, um zu starten</p>
+            </div>
+            <div class="account-bar" id="account-bar"></div>
+        </div>
+        <div class="right-panel">
+            <div class="top-actions">
+                <button class="settings-btn" onclick="openSettingsModal()">⚙️ Einstellungen</button>
+                <button class="exit-btn" onclick="window.close()">✖ Beenden</button>
+            </div>
+            <div class="update-box">
+                <div class="update-header">
+                    <strong>📢 Update-Log</strong>
+                    <span class="version-badge" id="version-tag">v1.2</span>
+                </div>
+                <ul id="update-list"></ul>
+                <div id="admin-log-panel"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-grid" id="game-grid"></div>
+
+    <div class="modal-bg hidden" id="settings-modal">
+        <div class="modal-box">
+            <h2>⚙️ Einstellungen</h2>
+            <div class="setting-row">
+                <span>🌓 Design (Dark / White)</span>
+                <button class="btn-small" id="btn-theme" onclick="toggleTheme()">Dark Mode</button>
+            </div>
+            <div class="setting-row">
+                <span>🎵 Musik (<span id="song-label">Song 1</span>)</span>
+                <div style="display:flex; gap:6px;">
+                    <button class="btn-small" style="background:#334155;" onclick="nextSong()" title="Nächster Song">⏭</button>
+                    <button class="btn-small" id="btn-music" onclick="toggleMusic()">AUS</button>
+                </div>
+            </div>
+            <div class="setting-row">
+                <span>🔉 Lautstärke (<span id="vol-label">40%</span>)</span>
+                <input type="range" id="vol-slider" min="0" max="100" value="40" style="width:130px; padding:0;" oninput="changeVolume(this.value)">
+            </div>
+            <div class="setting-row">
+                <span>🔊 Sound-Effekte</span>
+                <button class="btn-small" id="btn-sfx" onclick="toggleSfx()">AN</button>
+            </div>
+            <div id="pw-change-section" style="display:flex; flex-direction:column; gap:7px; border-top:1px solid rgba(148,163,184,0.25); padding-top:8px;">
+                <strong style="font-size:0.88rem;">🔑 Account-Passwort ändern</strong>
+                <input type="password" id="old-pw" placeholder="Aktuelles Passwort">
+                <input type="password" id="new-pw" placeholder="Neues Passwort (mind. 3 Zeichen)">
+                <button class="btn-small" style="background:#16a34a;" onclick="changeAccountPassword()">Passwort speichern</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:7px; border-top:1px solid rgba(148,163,184,0.25); padding-top:8px;">
+                <strong style="font-size:0.88rem;">🗑️ Highscores & Fortschritt zurücksetzen</strong>
+                <div class="reset-grid">
+                    <button class="btn-small" style="background:#b91c1c;" onclick="resetSingleGame('snacke')">🐍 Nur Snacke</button>
+                    <button class="btn-small" style="background:#b91c1c;" onclick="resetSingleGame('angrybirds')">🐦 Nur Angry Birds</button>
+                    <button class="btn-small" style="background:#7f1d1d; grid-column: span 2;" onclick="resetSingleGame('all')">⚠️ Alle Highscores löschen</button>
+                </div>
+            </div>
+            <div class="modal-err" id="settings-msg"></div>
+            <button class="btn-small" style="background:#475569; width:100%; padding:9px;" onclick="closeSettingsModal()">Schließen</button>
+        </div>
+    </div>
+
+    <div class="modal-bg hidden" id="new-game-modal">
+        <div class="modal-box">
+            <h2>➕ Neues Spiel erstellen</h2>
+            <p style="font-size:0.85rem; color:var(--text-muted);">Trägt das Spiel ins Menü ein und lädt die fertige HTML-Vorlage herunter.</p>
+            <input type="text" id="ng-title" placeholder="Spielname (z.B. Ping Pong)" maxlength="25">
+            <input type="text" id="ng-desc" placeholder="Kurze Beschreibung" maxlength="100">
+            <div style="display:flex; gap:8px; margin-top:4px;">
+                <button class="btn-small" style="flex:1; padding:10px; background:#16a34a;" onclick="createNewGame()">Erstellen & Vorlage laden</button>
+                <button class="btn-small" style="background:#475569;" onclick="closeNewGameModal()">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+    <div class="modal-bg hidden" id="auth-modal">
+        <div class="modal-box">
+            <h2>👤 Account</h2>
+            <p style="font-size:0.85rem; color:var(--text-muted);">Dein Name wird automatisch in Multiplayer-Spielen angezeigt.</p>
+            <input type="text" id="auth-name" placeholder="Spielername" maxlength="16">
+            <input type="password" id="auth-pass" placeholder="Passwort">
+            <div class="modal-err" id="auth-err"></div>
+            <div style="display:flex; gap:8px;">
+                <button class="btn-small" style="flex:1; padding:10px;" onclick="submitAuth()">Einloggen / Erstellen</button>
+                <button class="btn-small" style="background:#475569;" onclick="closeAuthModal()">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-bg hidden" id="edit-game-modal">
+        <div class="modal-box">
+            <h2>✏️ Spiel bearbeiten</h2>
+            <label style="font-size:0.85rem; color:var(--text-muted);">Titel:</label>
+            <input type="text" id="edit-game-title" maxlength="30">
+            <label style="font-size:0.85rem; color:var(--text-muted);">Beschreibung:</label>
+            <textarea id="edit-game-desc" rows="3" maxlength="120"></textarea>
+            <div style="display:flex; gap:8px; margin-top:4px;">
+                <button class="btn-small" style="flex:1; padding:10px; background:#16a34a;" onclick="saveGameEdit()">Speichern</button>
+                <button class="btn-small" style="background:#475569;" onclick="closeEditModal()">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-bg hidden" id="cmd-modal">
+        <div class="modal-box cmd-box">
+            <h2>>_ SYSTEM COMMAND</h2>
+            <p style="font-size:0.8rem; color:#94a3b8;">Passwort eingeben für Admin-Rechte (oder 'entfernen' / 'reset').</p>
+            <input type="password" id="cmd-input" placeholder="> Command / Passwort..." onkeydown="if(event.key==='Enter') runSecretCommand()">
+            <div class="modal-err" id="cmd-msg"></div>
+            <div style="display:flex; gap:8px;">
+                <button class="btn-small" style="flex:1; background:#eab308; color:#0f172a;" onclick="runSecretCommand()">Ausführen</button>
+                <button class="btn-small" style="background:#334155;" onclick="closeCmdModal()">Schließen</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script>
+        const SECRET_KEY = "MzIxbmltZGE=";
+        function checkSecret(pw) {
+            try { return btoa(pw.split("").reverse().join("")) === SECRET_KEY; }
+            catch (e) { return false; }
+        }
+
+        let settings = JSON.parse(localStorage.getItem("app_settings")) || {
+            theme: "dark", music: false, volume: 0.4, sfx: true
+        };
+
+        const playlist = [
+            { name: "Song 1", mp3: "assets/song1.mp3", ogg: "assets/song1.ogg" },
+            { name: "Song 2", mp3: "assets/song2.mp3", ogg: "assets/song2.ogg" }
+        ];
+        let currentSongIdx = 0;
+        let triedOgg = false;
+        const bgAudio = new Audio(playlist[0].mp3);
+        bgAudio.volume = settings.volume ?? 0.4;
+
+        function loadSong(idx, autoPlay = false) {
+            currentSongIdx = idx % playlist.length;
+            triedOgg = false;
+            bgAudio.src = playlist[currentSongIdx].mp3;
+            bgAudio.volume = settings.volume ?? 0.4;
+            const lbl = document.getElementById("song-label");
+            if (lbl) lbl.textContent = playlist[currentSongIdx].name;
+            if (autoPlay && settings.music) bgAudio.play().catch(() => {});
+        }
+
+        bgAudio.addEventListener("ended", () => loadSong(currentSongIdx + 1, true));
+        bgAudio.addEventListener("error", () => {
+            if (!triedOgg) {
+                triedOgg = true;
+                bgAudio.src = playlist[currentSongIdx].ogg;
+                if (settings.music) bgAudio.play().catch(() => {});
+            }
+        });
+
+        function nextSong() { loadSong(currentSongIdx + 1, settings.music); }
+
+        function applySettings() {
+            document.body.classList.toggle("light-mode", settings.theme === "light");
+            const btnTheme = document.getElementById("btn-theme");
+            const btnMusic = document.getElementById("btn-music");
+            const btnSfx = document.getElementById("btn-sfx");
+            const volSlider = document.getElementById("vol-slider");
+            const volLabel = document.getElementById("vol-label");
+            const songLabel = document.getElementById("song-label");
+
+            const pct = Math.round((settings.volume ?? 0.4) * 100);
+            if (btnTheme) btnTheme.textContent = settings.theme === "light" ? "☀️ White Mode" : "🌙 Dark Mode";
+            if (btnMusic) {
+                btnMusic.textContent = settings.music ? "AN" : "AUS";
+                btnMusic.style.background = settings.music ? "#16a34a" : "#475569";
+            }
+            if (songLabel) songLabel.textContent = playlist[currentSongIdx].name;
+            if (volSlider) volSlider.value = pct;
+            if (volLabel) volLabel.textContent = pct + "%";
+            if (btnSfx) {
+                btnSfx.textContent = settings.sfx ? "AN" : "AUS";
+                btnSfx.style.background = settings.sfx ? "#16a34a" : "#475569";
+            }
+            bgAudio.volume = settings.volume ?? 0.4;
+            localStorage.setItem("app_settings", JSON.stringify(settings));
+        }
+
+        function startBgMusic() { bgAudio.volume = settings.volume ?? 0.4; bgAudio.play().catch(() => {}); }
+        function stopBgMusic() { bgAudio.pause(); }
+        function changeVolume(val) {
+            settings.volume = Math.max(0, Math.min(1, Number(val) / 100));
+            bgAudio.volume = settings.volume;
+            const volLabel = document.getElementById("vol-label");
+            if (volLabel) volLabel.textContent = Math.round(settings.volume * 100) + "%";
+            localStorage.setItem("app_settings", JSON.stringify(settings));
+        }
+
+        function toggleTheme() { settings.theme = settings.theme === "dark" ? "light" : "dark"; applySettings(); }
+        function toggleMusic() { settings.music = !settings.music; if (settings.music) startBgMusic(); else stopBgMusic(); applySettings(); }
+        function toggleSfx() { settings.sfx = !settings.sfx; applySettings(); }
+
+        function openSettingsModal() {
+            document.getElementById("settings-msg").textContent = "";
+            document.getElementById("old-pw").value = "";
+            document.getElementById("new-pw").value = "";
+            document.getElementById("pw-change-section").style.display = currentUser ? "flex" : "none";
+            applySettings();
+            document.getElementById("settings-modal").classList.remove("hidden");
+        }
+        function closeSettingsModal() { document.getElementById("settings-modal").classList.add("hidden"); }
+
+        function changeAccountPassword() {
+            const msg = document.getElementById("settings-msg");
+            if (!currentUser) return;
+            const oldPw = document.getElementById("old-pw").value;
+            const newPw = document.getElementById("new-pw").value;
+            const key = currentUser.name.toLowerCase();
+
+            if (!accounts[key] || accounts[key].pass !== oldPw) {
+                msg.style.color = "#ef4444"; msg.textContent = "Aktuelles Passwort stimmt nicht!"; return;
+            }
+            if (newPw.length < 3) {
+                msg.style.color = "#ef4444"; msg.textContent = "Neues Passwort braucht mindestens 3 Zeichen."; return;
+            }
+            accounts[key].pass = newPw;
+            localStorage.setItem("spielesammlung_accounts", JSON.stringify(accounts));
+            document.getElementById("old-pw").value = "";
+            document.getElementById("new-pw").value = "";
+            msg.style.color = "#22c55e"; msg.textContent = "✅ Passwort erfolgreich geändert!";
+        }
+
+        function resetSingleGame(target) {
+            const msg = document.getElementById("settings-msg");
+            msg.style.color = "#22c55e";
+            if (target === "snacke") {
+                localStorage.removeItem("snacke_stats");
+                msg.textContent = "✅ Snacke Highscore & Missionen zurückgesetzt.";
+            } else if (target === "angrybirds") {
+                localStorage.removeItem("angrybirds_lvl");
+                msg.textContent = "✅ Angry Birds Level-Fortschritt zurückgesetzt.";
+            } else {
+                localStorage.removeItem("snacke_stats");
+                localStorage.removeItem("angrybirds_lvl");
+                msg.textContent = "✅ Alle Highscores & Spielstände zurückgesetzt.";
+            }
+        }
+
+        let baseConfig = (typeof SPIELESAMMLUNG !== "undefined") ? SPIELESAMMLUNG : {
+            version: "v1.2", updates: ["Willkommen!"], spiele: []
+        };
+        let appData = JSON.parse(localStorage.getItem("app_config_data")) || {
+            version: baseConfig.version,
+            updates: [...baseConfig.updates],
+            spiele: baseConfig.spiele.map(s => ({ ...s }))
+        };
+
+        let accounts = JSON.parse(localStorage.getItem("spielesammlung_accounts")) || {};
+        let currentUser = JSON.parse(localStorage.getItem("aktive_session")) || null;
+        let savedAdminFlag = localStorage.getItem("admin_mode_active");
+        let adminModeActive = savedAdminFlag !== null ? (savedAdminFlag === "true") : !!(currentUser && currentUser.isAdmin);
+        let editingGameIdx = -1;
+
+        function setAdminState(state) {
+            adminModeActive = state;
+            localStorage.setItem("admin_mode_active", adminModeActive ? "true" : "false");
+        }
+        function saveAppData() { localStorage.setItem("app_config_data", JSON.stringify(appData)); renderAll(); }
+
+        window.addEventListener("keydown", e => {
+            if ((e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "k") ||
+                (e.ctrlKey && e.altKey && e.key.toLowerCase() === "a")) {
+                e.preventDefault();
+                document.getElementById("cmd-msg").textContent = "";
+                document.getElementById("cmd-input").value = "";
+                document.getElementById("cmd-modal").classList.remove("hidden");
+                setTimeout(() => document.getElementById("cmd-input").focus(), 50);
+            }
+            if (e.key === "Escape") { closeCmdModal(); closeAuthModal(); closeEditModal(); closeSettingsModal(); closeNewGameModal(); }
+        });
+
+        function closeCmdModal() { document.getElementById("cmd-modal").classList.add("hidden"); }
+
+        function runSecretCommand() {
+            const val = document.getElementById("cmd-input").value.trim();
+            const msg = document.getElementById("cmd-msg");
+            if (val.toLowerCase() === "reset") { localStorage.removeItem("app_config_data"); location.reload(); return; }
+            if (val.toLowerCase() === "entfernen") {
+                setAdminState(false);
+                if (currentUser) {
+                    currentUser.isAdmin = false;
+                    localStorage.setItem("aktive_session", JSON.stringify(currentUser));
+                    const k = currentUser.name.toLowerCase();
+                    if (accounts[k]) { accounts[k].isAdmin = false; localStorage.setItem("spielesammlung_accounts", JSON.stringify(accounts)); }
+                }
+                closeCmdModal(); renderAll(); return;
+            }
+            if (checkSecret(val)) {
+                setAdminState(true);
+                if (currentUser) {
+                    currentUser.isAdmin = true;
+                    localStorage.setItem("aktive_session", JSON.stringify(currentUser));
+                    const k = currentUser.name.toLowerCase();
+                    if (accounts[k]) { accounts[k].isAdmin = true; localStorage.setItem("spielesammlung_accounts", JSON.stringify(accounts)); }
+                }
+                closeCmdModal(); renderAll();
+            } else { msg.textContent = "Zugriff verweigert: Falsches Passwort."; }
+        }
+        function openAuthModal() {
+            document.getElementById("auth-err").textContent = "";
+            document.getElementById("auth-name").value = "";
+            document.getElementById("auth-pass").value = "";
+            document.getElementById("auth-modal").classList.remove("hidden");
+        }
+        function closeAuthModal() { document.getElementById("auth-modal").classList.add("hidden"); }
+
+        function submitAuth() {
+            const rawName = document.getElementById("auth-name").value.trim();
+            const pass = document.getElementById("auth-pass").value;
+            const err = document.getElementById("auth-err");
+            if (rawName.length < 2) { err.textContent = "Name muss mindestens 2 Zeichen haben."; return; }
+            if (pass.length < 3) { err.textContent = "Passwort muss mindestens 3 Zeichen haben."; return; }
+            const key = rawName.toLowerCase();
+            if (accounts[key]) {
+                if (accounts[key].pass !== pass) { err.textContent = "Falsches Passwort für diesen Account!"; return; }
+                currentUser = { name: accounts[key].name, isAdmin: !!accounts[key].isAdmin };
+            } else {
+                currentUser = { name: rawName, isAdmin: false };
+                accounts[key] = { name: rawName, pass: pass, isAdmin: false };
+                localStorage.setItem("spielesammlung_accounts", JSON.stringify(accounts));
+            }
+            localStorage.setItem("aktive_session", JSON.stringify(currentUser));
+            setAdminState(currentUser.isAdmin);
+            closeAuthModal(); renderAll();
+        }
+
+        function logout() { currentUser = null; setAdminState(false); localStorage.removeItem("aktive_session"); renderAll(); }
+        function toggleAdminMode() { setAdminState(!adminModeActive); renderAll(); }
+
+        function addLogEntry() {
+            const inp = document.getElementById("new-log-text");
+            const ver = document.getElementById("new-ver-text");
+            if (ver && ver.value.trim() !== "") appData.version = ver.value.trim();
+            if (inp && inp.value.trim() !== "") { appData.updates.unshift(inp.value.trim()); inp.value = ""; }
+            saveAppData();
+        }
+        function removeLogEntry(idx) { appData.updates.splice(idx, 1); saveAppData(); }
+        function toggleComingSoon(idx, e) { e.preventDefault(); e.stopPropagation(); appData.spiele[idx].comingSoon = !appData.spiele[idx].comingSoon; saveAppData(); }
+        function deleteGame(idx, e) { e.preventDefault(); e.stopPropagation(); appData.spiele.splice(idx, 1); saveAppData(); }
+
+        function openEditModal(idx, e) {
+            e.preventDefault(); e.stopPropagation(); editingGameIdx = idx;
+            document.getElementById("edit-game-title").value = appData.spiele[idx].titel;
+            document.getElementById("edit-game-desc").value = appData.spiele[idx].beschreibung;
+            document.getElementById("edit-game-modal").classList.remove("hidden");
+            setTimeout(() => document.getElementById("edit-game-desc").focus(), 50);
+        }
+        function closeEditModal() { document.getElementById("edit-game-modal").classList.add("hidden"); editingGameIdx = -1; }
+        function saveGameEdit() {
+            if (editingGameIdx < 0) return;
+            const newTitle = document.getElementById("edit-game-title").value.trim();
+            const newDesc = document.getElementById("edit-game-desc").value.trim();
+            if (newTitle !== "") appData.spiele[editingGameIdx].titel = newTitle;
+            if (newDesc !== "") appData.spiele[editingGameIdx].beschreibung = newDesc;
+            closeEditModal(); saveAppData();
+        }
+
+        function openNewGameModal() {
+            document.getElementById("ng-title").value = "";
+            document.getElementById("ng-desc").value = "";
+            document.getElementById("new-game-modal").classList.remove("hidden");
+            setTimeout(() => document.getElementById("ng-title").focus(), 50);
+        }
+        function closeNewGameModal() { document.getElementById("new-game-modal").classList.add("hidden"); }
+
+        function createNewGame() {
+            const title = document.getElementById("ng-title").value.trim();
+            const desc = document.getElementById("ng-desc").value.trim() || "Neues Spiel in Arbeit";
+            if (title.length < 2) return;
+            const slug = title.toLowerCase()
+                .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+                .replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "neues_spiel";
+
+            appData.spiele.push({
+                titel: title, beschreibung: desc,
+                datei: `spiele/${slug}.html`, bild: `assets/${slug}.png`, comingSoon: true
+            });
+            closeNewGameModal();
+            saveAppData();
+            downloadGameTemplate(title, slug);
+        }
+
+        function downloadGameTemplate(title, slug) {
+            const tpl = `<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>${title}</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; user-select: none; }
+        body { background: #0d131a; color: white; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 15px; }
+        .top-nav { width: 800px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .back-btn { background: #2b3a55; color: white; text-decoration: none; padding: 8px 16px; border-radius: 8px; font-weight: bold; }
+        .hud { background: rgba(255,255,255,0.07); padding: 8px 16px; border-radius: 10px; display: flex; gap: 18px; font-weight: bold; }
+        canvas { background: #111927; border: 3px solid #2b3a55; border-radius: 14px; display: block; }
+    </style>
+</head>
+<body>
+    <div class="top-nav">
+        <a href="../index.html" class="back-btn">⬅ Hauptmenü</a>
+        <div class="hud">
+            <span>Spieler: <strong id="player-name" style="color:#38bdf8;">Gast</strong></span>
+            <span>Punkte: <strong id="score" style="color:#facc15;">0</strong></span>
+        </div>
+    </div>
+    <canvas id="game" width="800" height="480"></canvas>
+    <script>
+        const canvas = document.getElementById("game");
+        const ctx = canvas.getContext("2d");
+        const session = JSON.parse(localStorage.getItem("aktive_session") || "null");
+        if (session) document.getElementById("player-name").textContent = session.name;
+        const isAdmin = localStorage.getItem("admin_mode_active") === "true";
+
+        function loop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "white";
+            ctx.font = "24px Segoe UI";
+            ctx.textAlign = "center";
+            ctx.fillText("${title} - Bereit zum Coden!", canvas.width / 2, canvas.height / 2);
+            requestAnimationFrame(loop);
+        }
+        loop();
+    <\/script>
+</body>
+</html>`;
+            const blob = new Blob([tpl], { type: "text/html" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url; a.download = `${slug}.html`; a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function downloadConfigFile() {
+            const exportObj = { version: appData.version, updates: appData.updates, spiele: appData.spiele };
+            const codeText = "const SPIELESAMMLUNG = " + JSON.stringify(exportObj, null, 4) + ";\n";
+            const blob = new Blob([codeText], { type: "application/javascript" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url; a.download = "config.js"; a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function renderAll() {
+            const accBar = document.getElementById("account-bar");
+            const hasAdmin = (currentUser && currentUser.isAdmin) || adminModeActive;
+            if (!currentUser) {
+                accBar.innerHTML = `<span style="color:var(--text-muted); font-size:0.9rem;">👤 Gast</span> <button class="btn-small" onclick="openAuthModal()">Account erstellen / Login</button> ${adminModeActive ? `<button class="btn-small btn-admin-toggle active" onclick="toggleAdminMode()">Admin-Modus: AN</button>` : ""}`;
+            } else {
+                let adminHtml = hasAdmin ? `<span class="badge-admin">👑 ADMIN</span> <button class="btn-small btn-admin-toggle ${adminModeActive ? 'active' : ''}" onclick="toggleAdminMode()">Admin-Modus: ${adminModeActive ? 'AN' : 'AUS'}</button>` : "";
+                accBar.innerHTML = `<span style="font-weight:bold; color:#0284c7;">👤 ${currentUser.name}</span>${adminHtml}<button class="btn-small btn-logout" onclick="logout()">Logout</button>`;
+            }
+
+            document.getElementById("version-tag").textContent = appData.version;
+            const updateList = document.getElementById("update-list");
+            updateList.innerHTML = "";
+            appData.updates.forEach((text, idx) => {
+                const li = document.createElement("li"); li.textContent = text;
+                if (adminModeActive) {
+                    const del = document.createElement("button"); del.className = "del-log-btn"; del.textContent = "✖";
+                    del.onclick = () => removeLogEntry(idx); li.appendChild(del);
+                }
+                updateList.appendChild(li);
+            });
+            const adminPanel = document.getElementById("admin-log-panel");
+            adminPanel.innerHTML = adminModeActive ? `<div class="admin-log-tools">
+                <div class="admin-row">
+                    <input class="admin-input" id="new-ver-text" style="max-width:75px;" value="${appData.version}" placeholder="v1.3">
+                    <input class="admin-input" id="new-log-text" placeholder="Neuer Update-Eintrag...">
+                    <button class="btn-small" onclick="addLogEntry()">+</button>
+                </div>
+                <button class="btn-small" style="background:#16a34a; width:100%;" onclick="downloadConfigFile()">💾 Saubere config.js für Spieler speichern</button>
+            </div>` : "";
+
+            const grid = document.getElementById("game-grid");
+            grid.innerHTML = "";
+            appData.spiele.forEach((spiel, idx) => {
+                const isSoon = !!spiel.comingSoon;
+                const lockedForUser = isSoon && !adminModeActive;
+                const card = document.createElement("a");
+                card.href = lockedForUser ? "#" : spiel.datei;
+                card.className = "game-card" + (lockedForUser ? " soon" : "");
+                if (lockedForUser) card.onclick = e => e.preventDefault();
+                card.innerHTML = `${isSoon ? '<div class="soon-banner">COMING SOON</div>' : ''}
+                    <img class="game-img" src="${spiel.bild}" alt="${spiel.titel}" onerror="this.outerHTML='<div class=\\'game-img\\'>🕹️</div>'">
+                    <div class="game-info"><h3>${spiel.titel}</h3><p>${spiel.beschreibung}</p></div>`;
+                if (adminModeActive) {
+                    const actions = document.createElement("div"); actions.className = "admin-card-actions";
+                    const toggleBtn = document.createElement("button"); toggleBtn.className = "admin-card-btn";
+                    toggleBtn.textContent = isSoon ? "🔓 Coming Soon AUS" : "🔒 Coming Soon AN";
+                    toggleBtn.onclick = (e) => toggleComingSoon(idx, e);
+                    const editBtn = document.createElement("button"); editBtn.className = "admin-card-btn edit";
+                    editBtn.textContent = "✏️ Beschreibung bearbeiten";
+                    editBtn.onclick = (e) => openEditModal(idx, e);
+                    const delBtn = document.createElement("button"); delBtn.className = "admin-card-btn del";
+                    delBtn.textContent = "🗑️ Spiel entfernen";
+                    delBtn.onclick = (e) => deleteGame(idx, e);
+                    actions.appendChild(toggleBtn); actions.appendChild(editBtn); actions.appendChild(delBtn); card.appendChild(actions);
+                }
+                grid.appendChild(card);
+            });
+
+            if (adminModeActive) {
+                const addCard = document.createElement("div");
+                addCard.className = "add-game-card";
+                addCard.innerHTML = `<span>+</span><strong>Neues Spiel erstellen</strong>`;
+                addCard.onclick = openNewGameModal;
+                grid.appendChild(addCard);
+            }
+        }
+
+        applySettings();
+        if (settings.music) window.addEventListener("pointerdown", () => startBgMusic(), { once: true });
+        renderAll();
+    </script>
+</body>
+</html>

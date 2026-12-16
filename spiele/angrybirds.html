@@ -1,0 +1,956 @@
+<!-- === TEIL 1: HTML & SEITENLEISTEN-DESIGN === -->
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Angry Birds</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; user-select: none; }
+        body {
+            background: radial-gradient(circle at top, #1b2838, #0d131a);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+        .main-layout {
+            display: flex;
+            gap: 18px;
+            align-items: stretch;
+            max-width: 1200px;
+        }
+        .sidebar {
+            width: 290px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 2px solid #2b3a55;
+            border-radius: 14px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .back-btn {
+            background: #2b3a55;
+            color: white;
+            text-decoration: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 0.86rem;
+            text-align: center;
+        }
+        .back-btn:hover { background: #3d5278; }
+        .side-title { font-size: 1.45rem; color: #f87171; text-align: center; }
+
+        .mission-box {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(250, 204, 21, 0.35);
+            border-radius: 10px;
+            padding: 9px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 0.8rem;
+        }
+        .prog-bar { width: 100%; height: 8px; background: #090d16; border-radius: 5px; overflow: hidden; }
+        .prog-fill { height: 100%; background: linear-gradient(90deg, #facc15, #f97316); width: 0%; transition: width 0.25s; }
+
+        .mode-col, .lvl-col { display: flex; flex-direction: column; gap: 6px; }
+        .btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.84rem;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+            transition: transform 0.12s, filter 0.12s;
+        }
+        .btn:hover:not(:disabled) { transform: scale(1.02); filter: brightness(1.1); }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-mode { background: #334155; border: 2px solid transparent; }
+        .btn-mode.active { border-color: #4ade80; background: #1e293b; color: #4ade80; }
+        .btn-lvl { background: #2563eb; text-align: left; }
+        .btn-next { background: #16a34a; font-size: 0.95rem; padding: 10px 18px; }
+        .btn-restart { background: #eab308; color: #0f172a; padding: 5px 10px; font-size: 0.8rem; }
+<!-- === TEIL 2: RECHTER SPIELBEREICH & POPUP-OVERLAY === -->
+        .game-area {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .hud {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255,255,255,0.07);
+            padding: 7px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.85rem;
+        }
+        .hud span { font-weight: bold; }
+        .bird-select { display: flex; gap: 5px; }
+        .b-chip {
+            padding: 4px 8px;
+            border-radius: 7px;
+            border: 2px solid transparent;
+            background: #1e293b;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.78rem;
+        }
+        .b-chip.active { border-color: #facc15; background: #334155; }
+        .b-chip:disabled { opacity: 0.35; cursor: not-allowed; }
+        .b-chip.airstrike { background: #7c2d12; border-color: #f97316; }
+        .b-chip.airstrike.armed { background: #ea580c; box-shadow: 0 0 12px #f97316; }
+
+        .game-container { position: relative; width: 880px; height: 480px; }
+        canvas {
+            background: linear-gradient(180deg, #0284c7 0%, #7dd3fc 65%, #bae6fd 100%);
+            border: 3px solid #2b3a55;
+            border-radius: 14px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            display: block;
+            cursor: crosshair;
+        }
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(13, 19, 26, 0.88);
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 20px;
+            text-align: center;
+            z-index: 10;
+        }
+        .overlay.hidden { display: none; }
+        .overlay h1 { font-size: 2.2rem; color: #facc15; }
+        .toast {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0f172a;
+            border: 2px solid #facc15;
+            color: #facc15;
+            padding: 6px 16px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 0.88rem;
+            z-index: 20;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+        .toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+    <div class="main-layout">
+        <div class="sidebar">
+            <a href="../index.html" class="back-btn">⬅ Zurück zum Hauptmenü</a>
+            <div class="side-title">🐦 ANGRY BIRDS</div>
+            <div class="mission-box">
+                <strong id="mission-title" style="color:#facc15;">🏆 Mission 1/20</strong>
+                <div class="prog-bar"><div class="prog-fill" id="mission-bar"></div></div>
+                <div style="display:flex; justify-content:space-between; color:#94a3b8; font-size:0.76rem;">
+                    <span id="mission-progress-text">0 / 1</span>
+                    <span id="mission-medals" style="color:#4ade80; font-weight:bold;">🏅 Marken: 0</span>
+                </div>
+                <div style="color:#cbd5e1; font-size:0.74rem;">5 🏅: ⚡ Mega-Vogel | 2 🏅: ☄️ Luftschlag</div>
+            </div>
+            <div class="mode-col">
+                <button class="btn btn-mode active" id="mode-normal" onclick="setMode('normal')">Normal (4 Vögel)</button>
+                <button class="btn btn-mode" id="mode-easy" onclick="setMode('easy')">Easy (6 Vögel + volle Linie)</button>
+            </div>
+            <div class="lvl-col" id="level-buttons"></div>
+            <div style="font-size:0.75rem; color:#94a3b8; margin-top:auto; line-height:1.35;">
+                <strong>Steuerung:</strong> Maus ziehen oder W/S (Winkel), A/D (Kraft), LEERTASTE (Schuss & Fähigkeit).
+            </div>
+        </div>
+
+        <div class="game-area">
+            <div class="hud">
+                <div>Lvl <span id="lvl-num" style="color:#38bdf8;">1</span></div>
+                <div>Vögel: <span id="birds-left" style="color:#facc15;">4</span></div>
+                <div>Schweine: <span id="pigs-left" style="color:#4ade80;">0</span></div>
+                <div>🏅 <span id="medal-count" style="color:#facc15;">0</span></div>
+                <div class="bird-select">
+                    <button class="b-chip active" id="chip-1" onclick="selectBird(1)">[1] 🔴</button>
+                    <button class="b-chip" id="chip-2" onclick="selectBird(2)">[2] 🟡 2x</button>
+                    <button class="b-chip" id="chip-3" onclick="selectBird(3)">[3] ⚫ 1x</button>
+                    <button class="b-chip" id="chip-4" onclick="selectBird(4)">[4] ⚡ 🔒5🏅</button>
+                    <button class="b-chip airstrike" id="chip-bomb" onclick="armAirstrike()">☄️ 2🏅</button>
+                </div>
+                <button class="btn btn-restart" onclick="startLevel(currentLevel)">↻ Neustart</button>
+            </div>
+            <div class="game-container">
+                <div class="toast" id="mission-toast">🏆 Mission abgeschlossen!</div>
+                <canvas id="game" width="880" height="480"></canvas>
+                <div class="overlay hidden" id="menu-overlay">
+                    <h1 id="menu-title">🎉 GEWONNEN!</h1>
+                    <p id="menu-sub" style="color:#cbd5e1; max-width:480px;"></p>
+                    <div id="next-lvl-wrap"></div>
+                    <button class="btn" style="background:#334155;" onclick="startLevel(currentLevel)">↻ Level wiederholen</button>
+                </div>
+            </div>
+        </div>
+    </div>
+<!-- === TEIL 3: MUSIK & 20 LANGZEIT-MISSIONEN === -->
+    <script>
+        const canvas = document.getElementById("game");
+        const ctx = canvas.getContext("2d");
+
+        const SLING_X = 135;
+        let SLING_Y = 315;
+        const MAX_PULL = 95;
+        const GRAVITY = 0.28;
+        const TOTAL_LEVELS = 5;
+
+        const appSettings = JSON.parse(localStorage.getItem("app_settings") || "null") || { music: false, volume: 0.4, sfx: true };
+        const bgPlaylist = [
+            { mp3: "../assets/song1.mp3", ogg: "../assets/song1.ogg" },
+            { mp3: "../assets/song2.mp3", ogg: "../assets/song2.ogg" }
+        ];
+        let bgIdx = 0;
+        let bgTriedOgg = false;
+        const gameMusic = new Audio(bgPlaylist[0].mp3);
+        gameMusic.volume = appSettings.volume ?? 0.4;
+
+        gameMusic.addEventListener("ended", () => {
+            bgIdx = (bgIdx + 1) % bgPlaylist.length;
+            bgTriedOgg = false;
+            gameMusic.src = bgPlaylist[bgIdx].mp3;
+            if (appSettings.music) gameMusic.play().catch(() => {});
+        });
+        gameMusic.addEventListener("error", () => {
+            if (!bgTriedOgg) {
+                bgTriedOgg = true;
+                gameMusic.src = bgPlaylist[bgIdx].ogg;
+                if (appSettings.music) gameMusic.play().catch(() => {});
+            }
+        });
+        if (appSettings.music) {
+            gameMusic.play().catch(() => {
+                window.addEventListener("pointerdown", () => gameMusic.play().catch(() => {}), { once: true });
+            });
+        }
+
+        const MISSIONS = [
+            { text: "Besiege dein erstes Schwein", stat: "pigs", goal: 1, reward: 1 },
+            { text: "Zerstöre 5 Holzblöcke", stat: "blocks", goal: 5, reward: 1 },
+            { text: "Schließe Level 1 ab", stat: "wins", goal: 1, reward: 2 },
+            { text: "Knacke 2 gepanzerte Helm-Schweine", stat: "armored", goal: 2, reward: 2 },
+            { text: "Setze 3x den Bumerang-Vogel ein", stat: "boomerangs", goal: 3, reward: 2 },
+            { text: "Besiege insgesamt 10 Schweine", stat: "pigs", goal: 10, reward: 2 },
+            { text: "Zerstöre 20 Holzblöcke", stat: "blocks", goal: 20, reward: 2 },
+            { text: "Besiege 2 Schweine durch Fallschaden", stat: "fallKills", goal: 2, reward: 3 },
+            { text: "Schließe insgesamt 3 Level ab", stat: "wins", goal: 3, reward: 2 },
+            { text: "Zünde 4x den Bomben-Vogel", stat: "bombs", goal: 4, reward: 2 },
+            { text: "Besiege insgesamt 25 Schweine", stat: "pigs", goal: 25, reward: 3 },
+            { text: "Knacke 8 gepanzerte Helm-Schweine", stat: "armored", goal: 8, reward: 3 },
+            { text: "Zerstöre 45 Holzblöcke", stat: "blocks", goal: 45, reward: 3 },
+            { text: "Besiege 5 Schweine durch Fallschaden", stat: "fallKills", goal: 5, reward: 3 },
+            { text: "Setze 10x den Bumerang-Vogel ein", stat: "boomerangs", goal: 10, reward: 3 },
+            { text: "Schließe insgesamt 6 Level ab", stat: "wins", goal: 6, reward: 3 },
+            { text: "Besiege insgesamt 45 Schweine", stat: "pigs", goal: 45, reward: 4 },
+            { text: "Knacke 15 gepanzerte Helm-Schweine", stat: "armored", goal: 15, reward: 4 },
+            { text: "Zerstöre 80 Holzblöcke", stat: "blocks", goal: 80, reward: 4 },
+            { text: "Meister-Schütze: Gewinne 10 Level!", stat: "wins", goal: 10, reward: 5 }
+        ];
+
+        let abProgress = JSON.parse(localStorage.getItem("angrybirds_missions") || "null") || {
+            missionIdx: 0, medals: 0, totalMedalsEarned: 0,
+            stats: { pigs: 0, blocks: 0, wins: 0, armored: 0, boomerangs: 0, bombs: 0, fallKills: 0 }
+        };
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById("mission-toast");
+            el.textContent = msg;
+            el.classList.add("show");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+        }
+
+        function addStat(key, amount = 1) {
+            abProgress.stats[key] = (abProgress.stats[key] || 0) + amount;
+            while (abProgress.missionIdx < MISSIONS.length) {
+                const m = MISSIONS[abProgress.missionIdx];
+                if ((abProgress.stats[m.stat] || 0) >= m.goal) {
+                    abProgress.medals += m.reward;
+                    abProgress.totalMedalsEarned += m.reward;
+                    abProgress.missionIdx++;
+                    playSound("win");
+                    showToast(`🏆 Mission ${abProgress.missionIdx}/20 geschafft! +${m.reward} 🏅`);
+                } else { break; }
+            }
+            localStorage.setItem("angrybirds_missions", JSON.stringify(abProgress));
+            updateMissionUI();
+            updateBirdChips();
+        }
+
+        function updateMissionUI() {
+            document.getElementById("medal-count").textContent = abProgress.medals;
+            document.getElementById("mission-medals").textContent = `🏅 Marken: ${abProgress.medals}`;
+            const titleEl = document.getElementById("mission-title");
+            const barEl = document.getElementById("mission-bar");
+            const txtEl = document.getElementById("mission-progress-text");
+
+            if (abProgress.missionIdx >= MISSIONS.length) {
+                titleEl.textContent = "👑 Alle 20 Missionen abgeschlossen!";
+                barEl.style.width = "100%";
+                txtEl.textContent = "20 / 20 erledigt";
+            } else {
+                const m = MISSIONS[abProgress.missionIdx];
+                const cur = Math.min(m.goal, abProgress.stats[m.stat] || 0);
+                titleEl.textContent = `🏆 Mission ${abProgress.missionIdx + 1}/20: ${m.text} (+${m.reward} 🏅)`;
+                barEl.style.width = Math.round((cur / m.goal) * 100) + "%";
+                txtEl.textContent = `${cur} / ${m.goal}`;
+            }
+        }
+<!-- === TEIL 4: SOUND-EFFEKTE & 5 HÜGEL-GELÄNDE === -->
+        let audioCtx = null;
+        function isSfxEnabled() {
+            const s = JSON.parse(localStorage.getItem("app_settings") || "null");
+            return s ? s.sfx !== false : true;
+        }
+        function getAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            return audioCtx;
+        }
+
+        function playSound(type) {
+            if (!isSfxEnabled()) return;
+            try {
+                const ac = getAudio();
+                const now = ac.currentTime;
+                const osc = ac.createOscillator();
+                const g = ac.createGain();
+                if (type === "shoot") {
+                    osc.type = "triangle"; osc.frequency.setValueAtTime(170, now); osc.frequency.exponentialRampToValueAtTime(520, now + 0.16);
+                    g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                } else if (type === "hit") {
+                    osc.type = "sawtooth"; osc.frequency.setValueAtTime(190, now); osc.frequency.exponentialRampToValueAtTime(55, now + 0.14);
+                    g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                } else if (type === "armor") {
+                    osc.type = "square"; osc.frequency.setValueAtTime(880, now); osc.frequency.exponentialRampToValueAtTime(420, now + 0.12);
+                    g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                } else if (type === "boomerang" || type === "mega") {
+                    osc.type = "sine"; osc.frequency.setValueAtTime(340, now); osc.frequency.exponentialRampToValueAtTime(920, now + 0.18);
+                    g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                } else if (type === "explode") {
+                    osc.type = "sawtooth"; osc.frequency.setValueAtTime(110, now); osc.frequency.exponentialRampToValueAtTime(28, now + 0.42);
+                    g.gain.setValueAtTime(0.3, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                } else if (type === "win") {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                        const o2 = ac.createOscillator(), g2 = ac.createGain();
+                        o2.type = "triangle"; o2.frequency.value = freq;
+                        g2.gain.setValueAtTime(0.16, now + i * 0.11); g2.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.35);
+                        o2.connect(g2); g2.connect(ac.destination); o2.start(now + i * 0.11); o2.stop(now + i * 0.11 + 0.36);
+                    });
+                    return;
+                } else {
+                    [330, 293.6, 261.6, 196].forEach((freq, i) => {
+                        const o2 = ac.createOscillator(), g2 = ac.createGain();
+                        o2.type = "sawtooth"; o2.frequency.value = freq;
+                        g2.gain.setValueAtTime(0.12, now + i * 0.16); g2.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.3);
+                        o2.connect(g2); g2.connect(ac.destination); o2.start(now + i * 0.16); o2.stop(now + i * 0.16 + 0.32);
+                    });
+                    return;
+                }
+                osc.connect(g); g.connect(ac.destination); osc.start(now); osc.stop(now + 0.46);
+            } catch (e) {}
+        }
+
+        const levelTerrains = {
+            1: [{ x: 0, y: 390 }, { x: 180, y: 390 }, { x: 290, y: 432 }, { x: 420, y: 425 }, { x: 520, y: 365 }, { x: 730, y: 365 }, { x: 880, y: 395 }],
+            2: [{ x: 0, y: 395 }, { x: 185, y: 395 }, { x: 270, y: 345 }, { x: 360, y: 428 }, { x: 465, y: 405 }, { x: 605, y: 405 }, { x: 650, y: 342 }, { x: 790, y: 342 }, { x: 880, y: 385 }],
+            3: [{ x: 0, y: 400 }, { x: 180, y: 400 }, { x: 280, y: 440 }, { x: 375, y: 345 }, { x: 445, y: 425 }, { x: 520, y: 382 }, { x: 645, y: 382 }, { x: 685, y: 325 }, { x: 820, y: 325 }, { x: 880, y: 365 }],
+            4: [{ x: 0, y: 360 }, { x: 185, y: 360 }, { x: 320, y: 442 }, { x: 470, y: 442 }, { x: 530, y: 375 }, { x: 670, y: 375 }, { x: 730, y: 435 }, { x: 880, y: 410 }],
+            5: [{ x: 0, y: 405 }, { x: 185, y: 405 }, { x: 285, y: 350 }, { x: 370, y: 438 }, { x: 455, y: 395 }, { x: 585, y: 395 }, { x: 635, y: 318 }, { x: 825, y: 318 }, { x: 880, y: 360 }]
+        };
+
+        function getTerrainY(x) {
+            const pts = levelTerrains[currentLevel] || levelTerrains[1];
+            if (x <= pts[0].x) return pts[0].y;
+            if (x >= pts[pts.length - 1].x) return pts[pts.length - 1].y;
+            for (let i = 0; i < pts.length - 1; i++) {
+                const p1 = pts[i], p2 = pts[i + 1];
+                if (x >= p1.x && x <= p2.x) {
+                    const t = (x - p1.x) / (p2.x - p1.x);
+                    const smoothT = t * t * (3 - 2 * t);
+                    return p1.y + (p2.y - p1.y) * smoothT;
+                }
+            }
+            return 395;
+        }
+<!-- === TEIL 5: LEVEL-AUFBAU, MENÜ & BELOHNUNGEN === -->
+        let unlockedLvl = parseInt(localStorage.getItem("angrybirds_lvl") || "1", 10);
+        let gameMode = "normal";
+        let currentLevel = 1;
+        let birdsLeft = 4;
+        let selectedType = 1;
+        let birdAmmo = { 1: 99, 2: 2, 3: 1, 4: 1 };
+        let airstrikeArmed = false;
+        let skyBomb = null;
+
+        let blocks = [];
+        let pigs = [];
+        let particles = [];
+        let activeBird = null;
+        let isDragging = false;
+        let keyAiming = false;
+        let kbAngle = 45;
+        let kbPower = 68;
+        let keysDown = {};
+        let pullPos = { x: SLING_X, y: SLING_Y };
+        let levelEnded = false;
+
+        function isAdminActive() {
+            const flag = localStorage.getItem("admin_mode_active");
+            if (flag !== null) return flag === "true";
+            const sess = JSON.parse(localStorage.getItem("aktive_session") || "null");
+            return !!(sess && sess.isAdmin);
+        }
+
+        function isMegaBirdUnlocked() {
+            return isAdminActive() || abProgress.totalMedalsEarned >= 5;
+        }
+
+        function setMode(m) {
+            gameMode = m;
+            document.getElementById("mode-normal").classList.toggle("active", m === "normal");
+            document.getElementById("mode-easy").classList.toggle("active", m === "easy");
+        }
+
+        function renderLevelButtons() {
+            const box = document.getElementById("level-buttons");
+            box.innerHTML = "";
+            const names = ["Level 1: Hügel-Haus", "Level 2: Doppelgipfel", "Level 3: Eisen-Festung", "Level 4: Tal-Brücke", "Level 5: Königs-Zitadelle"];
+            names.forEach((name, idx) => {
+                const lvlNum = idx + 1;
+                const open = isAdminActive() || lvlNum <= unlockedLvl;
+                const b = document.createElement("button");
+                b.className = "btn btn-lvl";
+                b.disabled = !open;
+                b.textContent = open ? name : `🔒 ${name}`;
+                b.onclick = () => startLevel(lvlNum);
+                box.appendChild(b);
+            });
+        }
+        updateMissionUI();
+        renderLevelButtons();
+
+        function openMenu(title = "🐦 ANGRY BIRDS", sub = "Erfülle die 20 Missionen für 🏅 Marken: Schalte den ⚡ Mega-Vogel frei & rufe ☄️ Himmels-Bomben!", nextLevelNum = 0) {
+            document.getElementById("menu-title").textContent = title;
+            document.getElementById("menu-sub").textContent = sub;
+            const nextWrap = document.getElementById("next-lvl-wrap");
+            nextWrap.innerHTML = (nextLevelNum > 0 && nextLevelNum <= TOTAL_LEVELS)
+                ? `<button class="btn btn-next" onclick="startLevel(${nextLevelNum})">▶ Weiter zu Level ${nextLevelNum}</button>` : "";
+            updateMissionUI();
+            renderLevelButtons();
+            document.getElementById("menu-overlay").classList.remove("hidden");
+        }
+
+        function updateBirdChips() {
+            const c2 = document.getElementById("chip-2");
+            const c3 = document.getElementById("chip-3");
+            const c4 = document.getElementById("chip-4");
+            const cBomb = document.getElementById("chip-bomb");
+            c2.textContent = `[2] 🟡 ${birdAmmo[2]}x`;
+            c3.textContent = `[3] ⚫ ${birdAmmo[3]}x`;
+            c2.disabled = birdAmmo[2] <= 0;
+            c3.disabled = birdAmmo[3] <= 0;
+            if (isMegaBirdUnlocked()) {
+                c4.textContent = `[4] ⚡ ${birdAmmo[4]}x`;
+                c4.disabled = birdAmmo[4] <= 0;
+            } else {
+                c4.textContent = `[4] ⚡ 🔒5🏅`;
+                c4.disabled = true;
+            }
+            cBomb.disabled = !isAdminActive() && abProgress.medals < 2;
+            cBomb.classList.toggle("armed", airstrikeArmed);
+            [1, 2, 3, 4].forEach(i => document.getElementById("chip-" + i).classList.toggle("active", i === selectedType && !airstrikeArmed));
+        }
+
+        function selectBird(t) {
+            if (activeBird && activeBird.flying) return;
+            if (t === 2 && birdAmmo[2] <= 0) return;
+            if (t === 3 && birdAmmo[3] <= 0) return;
+            if (t === 4 && (!isMegaBirdUnlocked() || birdAmmo[4] <= 0)) return;
+            airstrikeArmed = false;
+            selectedType = t;
+            updateBirdChips();
+        }
+
+        function armAirstrike() {
+            if (levelEnded || skyBomb) return;
+            if (!isAdminActive() && abProgress.medals < 2) {
+                showToast("Du brauchst mindestens 2 🏅 Marken für die Himmels-Bombe!");
+                return;
+            }
+            airstrikeArmed = !airstrikeArmed;
+            if (airstrikeArmed) showToast("☄️ Klicke jetzt auf die Stelle, wo die Bombe einschlagen soll!");
+            updateBirdChips();
+        }
+
+        function syncPullFromKeyboard() {
+            const rad = kbAngle * Math.PI / 180;
+            const dist = (kbPower / 100) * MAX_PULL;
+            pullPos.x = SLING_X - Math.cos(rad) * dist;
+            pullPos.y = SLING_Y + Math.sin(rad) * dist;
+        }
+
+        function syncKeyboardFromPull() {
+            const dx = SLING_X - pullPos.x;
+            const dy = pullPos.y - SLING_Y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 4) {
+                kbAngle = Math.max(-25, Math.min(85, Math.atan2(dy, dx) * 180 / Math.PI));
+                kbPower = Math.max(15, Math.min(100, (dist / MAX_PULL) * 100));
+            }
+        }
+<!-- === TEIL 6: LEVEL-DATEN, SCHUSS & EINGABE === -->
+        function makeBlock(x, y, w, h) { return { x, y, w, h, vy: 0, hp: 2 }; }
+        function makePig(x, y, armored = false) { return { x, y, r: 17, vy: 0, fallDist: 0, alive: true, hp: armored ? 2 : 1, maxHp: armored ? 2 : 1 }; }
+
+        function startLevel(lvl) {
+            currentLevel = lvl;
+            SLING_Y = getTerrainY(SLING_X) - 75;
+            birdsLeft = gameMode === "easy" ? 6 : 4;
+            birdAmmo = gameMode === "easy" ? { 1: 99, 2: 3, 3: 2, 4: 2 } : { 1: 99, 2: 2, 3: 1, 4: 1 };
+            selectedType = 1; airstrikeArmed = false; skyBomb = null; activeBird = null;
+            isDragging = false; keyAiming = false; kbAngle = 45; kbPower = 68;
+            pullPos = { x: SLING_X, y: SLING_Y }; particles = []; levelEnded = false; blocks = []; pigs = [];
+
+            if (lvl === 1) {
+                const g = getTerrainY(620);
+                blocks.push(makeBlock(565, g - 70, 22, 70), makeBlock(655, g - 70, 22, 70), makeBlock(555, g - 92, 132, 22));
+                pigs.push(makePig(620, g - 17, false), makePig(620, g - 109, true));
+            } else if (lvl === 2) {
+                const g1 = getTerrainY(535), g2 = getTerrainY(715);
+                blocks.push(makeBlock(495, g1 - 75, 22, 75), makeBlock(475, g1 - 97, 62, 22));
+                pigs.push(makePig(506, g1 - 114, true), makePig(565, g1 - 17, false));
+                blocks.push(makeBlock(700, g2 - 95, 22, 95), makeBlock(680, g2 - 117, 62, 22));
+                pigs.push(makePig(711, g2 - 134, true));
+            } else if (lvl === 3) {
+                const g1 = getTerrainY(580), g2 = getTerrainY(750);
+                blocks.push(makeBlock(535, g1 - 70, 20, 70), makeBlock(615, g1 - 70, 20, 70), makeBlock(527, g1 - 92, 116, 22));
+                pigs.push(makePig(585, g1 - 17, true), makePig(585, g1 - 109, false));
+                blocks.push(makeBlock(710, g2 - 90, 20, 90), makeBlock(780, g2 - 90, 20, 90), makeBlock(702, g2 - 112, 106, 22));
+                pigs.push(makePig(755, g2 - 17, true), makePig(755, g2 - 129, true));
+            } else if (lvl === 4) {
+                const gTal = getTerrainY(400), gHoch = getTerrainY(600), gHinten = getTerrainY(785);
+                blocks.push(makeBlock(385, gTal - 85, 24, 85));
+                pigs.push(makePig(397, gTal - 102, true));
+                blocks.push(makeBlock(550, gHoch - 75, 20, 75), makeBlock(630, gHoch - 75, 20, 75), makeBlock(542, gHoch - 97, 116, 22));
+                pigs.push(makePig(600, gHoch - 17, false), makePig(600, gHoch - 114, true), makePig(785, gHinten - 17, true));
+            } else {
+                const gVor = getTerrainY(515), gBurg = getTerrainY(730);
+                blocks.push(makeBlock(500, gVor - 80, 22, 80));
+                pigs.push(makePig(511, gVor - 97, true));
+                blocks.push(makeBlock(670, gBurg - 70, 20, 70), makeBlock(770, gBurg - 70, 20, 70), makeBlock(662, gBurg - 92, 136, 22), makeBlock(720, gBurg - 152, 20, 60));
+                pigs.push(makePig(730, gBurg - 17, true), makePig(690, gBurg - 109, false), makePig(765, gBurg - 109, false), makePig(730, gBurg - 169, true));
+            }
+
+            document.getElementById("lvl-num").textContent = currentLevel;
+            updateHud(); updateMissionUI(); updateBirdChips();
+            document.getElementById("menu-overlay").classList.add("hidden");
+        }
+
+        function updateHud() {
+            document.getElementById("birds-left").textContent = birdsLeft;
+            document.getElementById("pigs-left").textContent = pigs.filter(p => p.alive).length;
+        }
+
+        function spawnExplosion(x, y, color, count = 24) {
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2, s = 1.5 + Math.random() * 5;
+                particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1, life: 1, size: 3 + Math.random() * 4, color });
+            }
+        }
+
+        function damagePig(p, dmg = 1, fromFall = false) {
+            if (!p.alive) return;
+            const wasArmored = p.hp >= 2;
+            p.hp -= dmg;
+            if (p.hp <= 0) {
+                p.alive = false; playSound("hit"); spawnExplosion(p.x, p.y, "#4ade80", 22); updateHud();
+                addStat("pigs", 1); if (wasArmored) addStat("armored", 1); if (fromFall) addStat("fallKills", 1);
+            } else {
+                playSound("armor"); spawnExplosion(p.x, p.y - 10, "#cbd5e1", 16);
+                if (wasArmored) addStat("armored", 1);
+            }
+        }
+
+        function launchBird() {
+            if (activeBird || birdsLeft <= 0 || levelEnded || airstrikeArmed) return;
+            if (!isDragging && !keyAiming) syncPullFromKeyboard();
+            const dx = SLING_X - pullPos.x, dy = SLING_Y - pullPos.y;
+            if (Math.hypot(dx, dy) < 12) { pullPos = { x: SLING_X, y: SLING_Y }; return; }
+            const launchedType = selectedType;
+            if (launchedType >= 2 && launchedType <= 4) {
+                birdAmmo[launchedType] = Math.max(0, birdAmmo[launchedType] - 1);
+                if (birdAmmo[selectedType] <= 0) selectedType = 1;
+            }
+            updateBirdChips(); birdsLeft--; updateHud(); playSound("shoot");
+            activeBird = {
+                x: pullPos.x, y: pullPos.y, vx: dx * 0.21, vy: dy * 0.21, grav: GRAVITY,
+                r: launchedType === 4 ? 17 : 15, type: launchedType, flying: true,
+                abilityUsed: false, boomerangPierce: false, megaDash: false, hitPigs: []
+            };
+            isDragging = false; keyAiming = false; pullPos = { x: SLING_X, y: SLING_Y };
+        }
+
+        function triggerAbility() {
+            if (!activeBird || !activeBird.flying || activeBird.abilityUsed) return;
+            activeBird.abilityUsed = true;
+            if (activeBird.type === 2) {
+                playSound("boomerang"); addStat("boomerangs", 1);
+                activeBird.vx = -Math.max(8.2, Math.abs(activeBird.vx) * 1.15);
+                activeBird.vy = -2.4; activeBird.grav = 0.09; activeBird.boomerangPierce = true; activeBird.hitPigs = [];
+                spawnExplosion(activeBird.x, activeBird.y, "#facc15", 16);
+            } else if (activeBird.type === 3) {
+                addStat("bombs", 1); explodeAt(activeBird.x, activeBird.y, 105); activeBird = null;
+            } else if (activeBird.type === 4) {
+                playSound("mega"); activeBird.vx = 18; activeBird.vy = 0.4; activeBird.grav = 0.04;
+                activeBird.megaDash = true; activeBird.hitPigs = [];
+                spawnExplosion(activeBird.x, activeBird.y, "#a855f7", 24);
+            }
+        }
+<!-- === TEIL 7: EXPLOSION & MAUS/TASTATUR-STEUERUNG === -->
+        function explodeAt(cx, cy, radius) {
+            playSound("explode");
+            spawnExplosion(cx, cy, "#f97316", 38);
+            spawnExplosion(cx, cy, "#facc15", 22);
+            let destroyedCount = 0;
+            blocks.forEach(b => {
+                const bx = b.x + b.w / 2, by = b.y + b.h / 2;
+                if (Math.hypot(bx - cx, by - cy) <= radius) {
+                    b.hp = 0; destroyedCount++; spawnExplosion(bx, by, "#d97706", 10);
+                }
+            });
+            if (destroyedCount > 0) addStat("blocks", destroyedCount);
+            blocks = blocks.filter(b => b.hp > 0);
+            pigs.forEach(p => { if (p.alive && Math.hypot(p.x - cx, p.y - cy) <= radius) damagePig(p, 2, false); });
+            updateHud();
+        }
+
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return { x: (e.clientX - rect.left) * (canvas.width / rect.width), y: (e.clientY - rect.top) * (canvas.height / rect.height) };
+        }
+
+        canvas.addEventListener("mousedown", e => {
+            if (e.button !== 0 || levelEnded) return;
+            const m = getMousePos(e);
+            if (airstrikeArmed) {
+                airstrikeArmed = false;
+                if (!isAdminActive()) { abProgress.medals = Math.max(0, abProgress.medals - 2); localStorage.setItem("angrybirds_missions", JSON.stringify(abProgress)); }
+                updateMissionUI(); updateBirdChips();
+                skyBomb = { x: m.x, y: -25, vy: 12 }; playSound("shoot");
+                return;
+            }
+            if (activeBird && activeBird.flying) { triggerAbility(); return; }
+            if (birdsLeft <= 0) return;
+            if (Math.hypot(m.x - SLING_X, m.y - SLING_Y) <= 85) {
+                isDragging = true; keyAiming = false;
+                const dx = m.x - SLING_X, dy = m.y - SLING_Y, dist = Math.hypot(dx, dy);
+                pullPos = dist > MAX_PULL ? { x: SLING_X + (dx / dist) * MAX_PULL, y: SLING_Y + (dy / dist) * MAX_PULL } : m;
+                syncKeyboardFromPull();
+            }
+        });
+
+        window.addEventListener("mousemove", e => {
+            if (!isDragging) return;
+            const m = getMousePos(e), dx = m.x - SLING_X, dy = m.y - SLING_Y, dist = Math.hypot(dx, dy);
+            pullPos = dist > MAX_PULL ? { x: SLING_X + (dx / dist) * MAX_PULL, y: SLING_Y + (dy / dist) * MAX_PULL } : m;
+            syncKeyboardFromPull();
+        });
+
+        window.addEventListener("mouseup", e => { if (e.button === 0 && isDragging) { isDragging = false; launchBird(); } });
+        window.addEventListener("keydown", e => {
+            keysDown[e.code] = true;
+            if (e.key === "1") selectBird(1);
+            if (e.key === "2") selectBird(2);
+            if (e.key === "3") selectBird(3);
+            if (e.key === "4") selectBird(4);
+            if (e.key.toLowerCase() === "b") armAirstrike();
+            if (e.code === "Space" || e.code === "Enter") {
+                e.preventDefault();
+                if (!document.getElementById("menu-overlay").classList.contains("hidden")) return;
+                if (activeBird && activeBird.flying) triggerAbility();
+                else if (!activeBird && birdsLeft > 0) launchBird();
+            }
+        });
+        window.addEventListener("keyup", e => { keysDown[e.code] = false; });
+
+        function handleKeyboardAim() {
+            if (activeBird || birdsLeft <= 0 || levelEnded || isDragging || airstrikeArmed) return;
+            if (!document.getElementById("menu-overlay").classList.contains("hidden")) return;
+            let changed = false;
+            if (keysDown["KeyW"] || keysDown["ArrowUp"])    { kbAngle = Math.min(85, kbAngle + 1.2); changed = true; }
+            if (keysDown["KeyS"] || keysDown["ArrowDown"])  { kbAngle = Math.max(-25, kbAngle - 1.2); changed = true; }
+            if (keysDown["KeyA"] || keysDown["ArrowLeft"])  { kbPower = Math.min(100, kbPower + 1.4); changed = true; }
+            if (keysDown["KeyD"] || keysDown["ArrowRight"]) { kbPower = Math.max(15, kbPower - 1.4);  changed = true; }
+            if (changed) { keyAiming = true; syncPullFromKeyboard(); }
+        }
+
+        function circleRectHit(cx, cy, r, b) {
+            const closestX = Math.max(b.x, Math.min(cx, b.x + b.w)), closestY = Math.max(b.y, Math.min(cy, b.y + b.h));
+            return Math.hypot(cx - closestX, cy - closestY) <= r;
+        }
+<!-- === TEIL 8: PHYSIK, 3-SEKUNDEN-FEUERWERK & MAP-EINSTURZ === -->
+        let clearAnim = null;
+        let terrainChunks = [];
+
+        function startLevelClearEffect(nextLvl) {
+            levelEnded = true;
+            playSound("win");
+            addStat("wins", 1);
+            if (currentLevel >= unlockedLvl && currentLevel < TOTAL_LEVELS) {
+                unlockedLvl = currentLevel + 1;
+                localStorage.setItem("angrybirds_lvl", String(unlockedLvl));
+                renderLevelButtons();
+            }
+            terrainChunks = [];
+            clearAnim = { phase: "explode", timer: 180, nextLvl };
+        }
+
+        function triggerTerrainCollapse() {
+            blocks.forEach(b => spawnExplosion(b.x + b.w / 2, b.y + b.h / 2, "#d97706", 14));
+            blocks = [];
+            terrainChunks = [];
+            const cols = 22;
+            const cw = canvas.width / cols;
+            for (let i = 0; i < cols; i++) {
+                const x1 = i * cw;
+                terrainChunks.push({
+                    x: x1, w: cw + 1,
+                    y1: getTerrainY(x1),
+                    y2: getTerrainY(x1 + cw),
+                    vy: 1 + Math.random() * 3.5,
+                    rot: 0,
+                    vrot: (Math.random() - 0.5) * 0.04
+                });
+            }
+        }
+
+        function updatePhysics() {
+            if (clearAnim) {
+                if (clearAnim.phase === "explode") {
+                    clearAnim.timer--;
+                    if (clearAnim.timer % 5 === 0) {
+                        const rx = 80 + Math.random() * (canvas.width - 160);
+                        const ry = 80 + Math.random() * (getTerrainY(rx) - 40);
+                        spawnExplosion(rx, ry, Math.random() < 0.5 ? "#f97316" : "#facc15", 22);
+                        if (clearAnim.timer % 15 === 0) playSound("explode");
+                    }
+                    if (clearAnim.timer <= 0) {
+                        clearAnim.phase = "collapse";
+                        clearAnim.timer = 95;
+                        playSound("explode");
+                        triggerTerrainCollapse();
+                    }
+                } else if (clearAnim.phase === "collapse") {
+                    clearAnim.timer--;
+                    terrainChunks.forEach(c => {
+                        c.vy += 0.45;
+                        c.y1 += c.vy;
+                        c.y2 += c.vy;
+                        c.rot += c.vrot;
+                    });
+                    if (clearAnim.timer <= 0) {
+                        const nxt = clearAnim.nextLvl;
+                        clearAnim = null;
+                        terrainChunks = [];
+                        if (nxt > 0) startLevel(nxt);
+                        else openMenu("🏆 ALLE 5 LEVEL GESCHAFFT!", "Du hast alle 5 Burgen komplett zerlegt!", 0);
+                    }
+                }
+                return;
+            }
+
+            handleKeyboardAim();
+            if (skyBomb) {
+                skyBomb.y += skyBomb.vy; skyBomb.vy += 0.45;
+                spawnExplosion(skyBomb.x, skyBomb.y - 12, "#f97316", 2);
+                const groundY = getTerrainY(skyBomb.x);
+                const hitBlock = blocks.some(b => circleRectHit(skyBomb.x, skyBomb.y, 16, b));
+                const hitPig = pigs.some(p => p.alive && Math.hypot(p.x - skyBomb.x, p.y - skyBomb.y) <= p.r + 16);
+                if (skyBomb.y >= groundY - 12 || hitBlock || hitPig) { explodeAt(skyBomb.x, Math.min(skyBomb.y, groundY), 130); skyBomb = null; }
+            }
+
+            if (activeBird) {
+                activeBird.x += activeBird.vx; activeBird.y += activeBird.vy; activeBird.vy += activeBird.grav;
+                if (activeBird.flying) {
+                    for (let i = blocks.length - 1; i >= 0; i--) {
+                        const b = blocks[i];
+                        if (circleRectHit(activeBird.x, activeBird.y, activeBird.r, b)) {
+                            if (activeBird.type === 3) { addStat("bombs", 1); explodeAt(activeBird.x, activeBird.y, 105); activeBird = null; break; }
+                            playSound("hit"); b.hp = 0; addStat("blocks", 1);
+                            spawnExplosion(b.x + b.w / 2, b.y + b.h / 2, "#d97706", 14); blocks.splice(i, 1);
+                            if (activeBird.megaDash) { spawnExplosion(activeBird.x, activeBird.y, "#c084fc", 10); }
+                            else if (activeBird.type === 2 && !activeBird.abilityUsed) { triggerAbility(); break; }
+                            else if (activeBird.type === 2 && activeBird.boomerangPierce) { activeBird.boomerangPierce = false; }
+                            else { activeBird.vx *= 0.35; activeBird.vy *= 0.35; activeBird.flying = false; setTimeout(() => { activeBird = null; }, 350); break; }
+                        }
+                    }
+                }
+                if (activeBird && activeBird.flying) {
+                    pigs.forEach(p => {
+                        if (!activeBird) return;
+                        if (p.alive && !activeBird.hitPigs.includes(p) && Math.hypot(activeBird.x - p.x, activeBird.y - p.y) <= activeBird.r + p.r) {
+                            if (activeBird.type === 3) { addStat("bombs", 1); explodeAt(activeBird.x, activeBird.y, 105); activeBird = null; return; }
+                            activeBird.hitPigs.push(p); damagePig(p, activeBird.megaDash ? 2 : 1, false);
+                            if (activeBird.type === 2 && !activeBird.abilityUsed) triggerAbility();
+                            else if (!activeBird.megaDash && p.alive) { activeBird.vx *= -0.45; activeBird.vy = -3.5; }
+                        }
+                    });
+                }
+                if (activeBird) {
+                    const groundAtBird = getTerrainY(activeBird.x);
+                    if (activeBird.x < -30 || activeBird.x > canvas.width + 30 || activeBird.y >= groundAtBird - activeBird.r) {
+                        if (activeBird.megaDash) explodeAt(activeBird.x, Math.min(activeBird.y, groundAtBird), 85);
+                        else { playSound("hit"); spawnExplosion(activeBird.x, Math.min(activeBird.y, groundAtBird), "#cbd5e1", 10); }
+                        activeBird = null;
+                    }
+                }
+            }
+<!-- === TEIL 9: GRAVITATION, ZEICHNEN & GAME-LOOP === -->
+            blocks.sort((a, b) => b.y - a.y);
+            blocks.forEach(b => {
+                let floorY = Math.min(getTerrainY(b.x + 3), getTerrainY(b.x + b.w - 3));
+                blocks.forEach(other => { if (other !== b && other.y >= b.y + b.h - 4 && b.x + b.w > other.x + 2 && b.x < other.x + other.w - 2) floorY = Math.min(floorY, other.y); });
+                if (b.y + b.h < floorY) { b.vy += 0.35; b.y = Math.min(floorY - b.h, b.y + b.vy); } else { b.vy = 0; }
+            });
+
+            pigs.forEach(p => {
+                if (!p.alive) return;
+                let floorY = getTerrainY(p.x);
+                blocks.forEach(b => { if (b.y >= p.y + p.r - 4 && p.x + p.r > b.x + 2 && p.x - p.r < b.x + b.w - 2) floorY = Math.min(floorY, b.y); });
+                if (p.y + p.r < floorY) {
+                    p.vy += 0.38; const stepY = Math.min(floorY - (p.y + p.r), p.vy); p.y += stepY; p.fallDist += stepY;
+                    if (p.y + p.r >= floorY) {
+                        if (p.fallDist >= 105) damagePig(p, 2, true); else if (p.fallDist >= 42) damagePig(p, 1, true);
+                        p.y = floorY - p.r; p.vy = 0; p.fallDist = 0;
+                    }
+                } else { p.vy = 0; p.fallDist = 0; }
+            });
+
+            if (!levelEnded && pigs.length > 0 && document.getElementById("menu-overlay").classList.contains("hidden")) {
+                const alivePigs = pigs.filter(p => p.alive).length;
+                if (alivePigs === 0) {
+                    const nextLvl = currentLevel < TOTAL_LEVELS ? currentLevel + 1 : 0;
+                    startLevelClearEffect(nextLvl);
+                } else if (birdsLeft === 0 && !activeBird && !skyBomb) {
+                    levelEnded = true; playSound("lose");
+                    setTimeout(() => openMenu("💥 GAME OVER!", `Keine Vögel mehr übrig! Verbleibende Schweine: ${alivePigs}`, 0), 700);
+                }
+            }
+        }
+
+        function drawBird(x, y, r, type) {
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fillStyle = type === 1 ? "#ef4444" : (type === 2 ? "#facc15" : (type === 3 ? "#1e293b" : "#9333ea"));
+            ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = type === 4 ? "#facc15" : "#0f172a"; ctx.stroke();
+            if (type === 4) { ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.moveTo(x - 6, y - r - 6); ctx.lineTo(x, y - r + 2); ctx.lineTo(x + 6, y - r - 6); ctx.fill(); }
+            ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.moveTo(x + r - 2, y - 3); ctx.lineTo(x + r + 8, y + 1); ctx.lineTo(x + r - 2, y + 5); ctx.fill();
+            ctx.fillStyle = "white"; ctx.beginPath(); ctx.arc(x + 4, y - 4, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "black"; ctx.beginPath(); ctx.arc(x + 5.5, y - 4, 2, 0, Math.PI * 2); ctx.fill();
+        }
+
+        function drawScene(now = 0) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "rgba(255,255,255,0.6)";
+            [[180, 75, 32], [430, 55, 26], [680, 85, 36]].forEach(([cx, cy, cr]) => {
+                ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.arc(cx + cr * 0.8, cy + 4, cr * 0.75, 0, Math.PI * 2); ctx.arc(cx - cr * 0.8, cy + 6, cr * 0.7, 0, Math.PI * 2); ctx.fill();
+            });
+
+            if (clearAnim && clearAnim.phase === "collapse") {
+                terrainChunks.forEach(c => {
+                    ctx.save(); ctx.translate(c.x + c.w / 2, c.y1 + 40); ctx.rotate(c.rot);
+                    ctx.fillStyle = "#78350f"; ctx.fillRect(-c.w / 2, -40, c.w, 160);
+                    ctx.fillStyle = "#16a34a"; ctx.fillRect(-c.w / 2, -45, c.w, 10); ctx.restore();
+                });
+            } else {
+                ctx.fillStyle = "rgba(21, 128, 61, 0.35)"; ctx.beginPath(); ctx.moveTo(0, canvas.height);
+                for (let x = 0; x <= canvas.width; x += 20) ctx.lineTo(x, getTerrainY(x) - 22 + Math.sin(x * 0.015) * 14);
+                ctx.lineTo(canvas.width, canvas.height); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(0, canvas.height);
+                for (let x = 0; x <= canvas.width; x += 8) ctx.lineTo(x, getTerrainY(x));
+                ctx.lineTo(canvas.width, canvas.height); ctx.closePath(); ctx.fillStyle = "#78350f"; ctx.fill();
+                ctx.beginPath();
+                for (let x = 0; x <= canvas.width; x += 8) { const y = getTerrainY(x); if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+                ctx.lineWidth = 10; ctx.strokeStyle = "#16a34a"; ctx.stroke();
+
+                const slingBaseY = getTerrainY(SLING_X);
+                ctx.strokeStyle = "#78350f"; ctx.lineWidth = 9; ctx.lineCap = "round";
+                ctx.beginPath(); ctx.moveTo(SLING_X, slingBaseY + 4); ctx.lineTo(SLING_X, SLING_Y + 25); ctx.lineTo(SLING_X - 14, SLING_Y - 12); ctx.stroke();
+
+                if (isDragging || keyAiming) {
+                    ctx.strokeStyle = "#451a03"; ctx.lineWidth = 4;
+                    ctx.beginPath(); ctx.moveTo(SLING_X - 14, SLING_Y - 10); ctx.lineTo(pullPos.x, pullPos.y); ctx.lineTo(SLING_X + 14, SLING_Y - 10); ctx.stroke();
+                    let simX = pullPos.x, simY = pullPos.y, simVx = (SLING_X - pullPos.x) * 0.21, simVy = (SLING_Y - pullPos.y) * 0.21;
+                    const maxFrames = gameMode === "easy" ? 75 : 14, stepEvery = 3, offset = Math.floor((now / 80) % stepEvery);
+                    for (let f = 1; f <= maxFrames; f++) {
+                        simX += simVx; simY += simVy; simVy += GRAVITY;
+                        if (simY >= getTerrainY(simX) - 15) break;
+                        if (f % stepEvery === offset) {
+                            const fade = Math.max(0.25, 1 - (f / (maxFrames + 10)));
+                            ctx.fillStyle = `rgba(15, 23, 42, ${fade * 0.8})`; ctx.beginPath(); ctx.arc(simX, simY, 3.4, 0, Math.PI * 2); ctx.fill();
+                        }
+                    }
+                }
+            }
+
+            blocks.forEach(b => { ctx.fillStyle = "#b45309"; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeStyle = "#78350f"; ctx.lineWidth = 2; ctx.strokeRect(b.x, b.y, b.w, b.h); });
+            pigs.forEach(p => {
+                if (!p.alive) return;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fillStyle = "#22c55e"; ctx.fill(); ctx.strokeStyle = "#14532d"; ctx.lineWidth = 2; ctx.stroke();
+                if (p.hp >= 2) {
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 2, Math.PI * 1.05, Math.PI * 1.95); ctx.fillStyle = "#94a3b8"; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#334155"; ctx.stroke();
+                    ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.arc(p.x, p.y - p.r - 2, 3.5, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.fillStyle = "#86efac"; ctx.beginPath(); ctx.ellipse(p.x, p.y + 3, 7, 5, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = "#14532d"; ctx.beginPath(); ctx.arc(p.x - 2.5, p.y + 3, 1.5, 0, Math.PI * 2); ctx.arc(p.x + 2.5, p.y + 3, 1.5, 0, Math.PI * 2); ctx.fill();
+            });
+
+            if (skyBomb) { ctx.beginPath(); ctx.arc(skyBomb.x, skyBomb.y, 18, 0, Math.PI * 2); ctx.fillStyle = "#0f172a"; ctx.fill(); ctx.strokeStyle = "#f97316"; ctx.lineWidth = 3; ctx.stroke(); }
+            if (!clearAnim) {
+                if (activeBird) drawBird(activeBird.x, activeBird.y, activeBird.r, activeBird.type);
+                else if (birdsLeft > 0 && !levelEnded) drawBird(pullPos.x, pullPos.y, selectedType === 4 ? 17 : 15, selectedType);
+                ctx.strokeStyle = "#92400e"; ctx.lineWidth = 9;
+                ctx.beginPath(); ctx.moveTo(SLING_X, SLING_Y + 25); ctx.lineTo(SLING_X + 14, SLING_Y - 12); ctx.stroke();
+            }
+
+            if (clearAnim) {
+                ctx.fillStyle = "rgba(15, 23, 42, 0.65)"; ctx.fillRect(canvas.width / 2 - 210, 26, 420, 46);
+                ctx.fillStyle = "#facc15"; ctx.font = "bold 24px Segoe UI"; ctx.textAlign = "center";
+                ctx.fillText(`🎉 LEVEL ${currentLevel} CLEARED!`, canvas.width / 2, 57);
+            }
+
+            particles = particles.filter(p => p.life > 0);
+            particles.forEach(p => {
+                p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life -= 0.03;
+                ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+        }
+
+        startLevel(1);
+        function loop(now) { updatePhysics(); drawScene(now); requestAnimationFrame(loop); }
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>
