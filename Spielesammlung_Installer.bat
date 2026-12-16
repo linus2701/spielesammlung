@@ -7,9 +7,9 @@ echo ==================================================
 echo.
 
 set "APP_DIR=%LOCALAPPDATA%\Spielesammlung"
-set "GH_USER=linus2701"
-set "GH_REPO=spielesammlung"
-set "ZIP_URL=https://github.com"
+set "U1=https://github.com"
+set "U2=/linus2701/spielesammlung/archive/refs/heads/main.zip"
+set "ZIP_URL=%U1%%U2%"
 set "ZIP_FILE=%TEMP%\spielesammlung_update.zip"
 set "EXTRACT_DIR=%TEMP%\spielesammlung_extract"
 
