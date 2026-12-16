@@ -1,11 +1,10 @@
 const SPIELESAMMLUNG = {
-    "version": "v1.0patch",
+    "version": "v1.0beata",
     "updates": [
+        "bugs behoben",
+        "snacke_1v1 beschreibung geändert",
         "snacke_1v1 fertiggesctellt",
-        "Angry Birds fertiggestellt",
-        "Account-System für Multiplayer-Namen hinzugefügt",
-        "Coming-Soon-Status für Spiele in Arbeit",
-        "Snacke (2D-Grafik) komplett fertiggestellt"
+        "Angry Birds fertiggestellt"
     ],
     "spiele": [
         {
@@ -24,7 +23,7 @@ const SPIELESAMMLUNG = {
         },
         {
             "titel": "snacke_1v1",
-            "beschreibung": "simpels 1v1",
+            "beschreibung": "simpels snacke 1v1",
             "datei": "spiele/snacke_1v1.html",
             "bild": "assets/snacke_1v1.png",
             "comingSoon": false

@@ -144,28 +144,37 @@
         .reset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     </style>
 </head>
-<!-- === TEIL 3: LIVE-EVENT BANNER, KOPFLEISTE & EINSTELLUNGEN === -->
+<!-- === TEIL 3: LIVE-EVENT BANNER, TERMIN-PLANUNG & KOPFLEISTE === -->
 <body>
     <div id="live-event-banner" style="display:none; background:linear-gradient(90deg, #b45309, #ea580c, #b45309); color:white; padding:12px 20px; border-radius:12px; margin-bottom:20px; border:2px solid #facc15; box-shadow:0 6px 20px rgba(234,88,12,0.4); justify-content:space-between; align-items:center; gap:15px;">
         <div>
             <strong id="live-ev-title" style="font-size:1.1rem; color:#fef08a;">🔥 LIVE-EVENT</strong>
             <div id="live-ev-desc" style="font-size:0.9rem; margin-top:2px;"></div>
+            <div id="live-ev-meta" style="font-size:0.8rem; color:#fde047; margin-top:4px; font-weight:bold;"></div>
         </div>
-        <span id="live-ev-badge" style="background:#0f172a; color:#facc15; padding:5px 12px; border-radius:8px; font-weight:bold; font-size:0.85rem;">LIVE</span>
+        <span id="live-ev-badge" style="background:#0f172a; color:#facc15; padding:6px 14px; border-radius:8px; font-weight:bold; font-size:0.9rem; white-space:nowrap;">LIVE</span>
     </div>
 
-    <div id="admin-event-panel" style="display:none; background:rgba(250,204,21,0.1); border:1px dashed #facc15; border-radius:12px; padding:12px 16px; margin-bottom:20px; gap:10px; align-items:center; flex-wrap:wrap;">
-        <strong style="color:#facc15;">📡 Live-Event senden:</strong>
-        <input class="admin-input" id="ev-in-title" placeholder="Event-Titel (z.B. Doppel-Marken!)" style="max-width:200px;">
-        <input class="admin-input" id="ev-in-desc" placeholder="Nachricht an alle Spieler...">
-        <select id="ev-in-mult" style="background:var(--input-bg); color:var(--text-main); border:1px solid #475569; padding:6px 8px; border-radius:6px;">
-            <option value="1">1x Normal</option>
-            <option value="2">2x Marken-Event</option>
-            <option value="3">3x Mega-Event</option>
-        </select>
-        <button class="btn-small" style="background:#16a34a;" onclick="publishLiveEvent()">🚀 Live schalten</button>
-        <button class="btn-small" style="background:#dc2626;" onclick="stopLiveEvent()">✖ Beenden</button>
-        <span id="live-status-msg" style="font-size:0.85rem; font-weight:bold; color:#facc15;"></span>
+    <div id="admin-event-panel" style="display:none; background:rgba(250,204,21,0.1); border:1px dashed #facc15; border-radius:12px; padding:12px 16px; margin-bottom:20px; flex-direction:column; gap:8px;">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <strong style="color:#facc15;">📡 Event-Planer:</strong>
+            <input class="admin-input" id="ev-in-title" placeholder="Event-Titel (z.B. Doppel-Marken!)" style="max-width:190px;">
+            <input class="admin-input" id="ev-in-desc" placeholder="Vorab-Info / Beschreibung...">
+            <input class="admin-input" id="ev-in-startmsg" placeholder="Start-Nachricht (wenn es losgeht)..." style="max-width:220px;">
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
+            <select id="ev-in-game" style="background:var(--input-bg); color:var(--text-main); border:1px solid #475569; padding:6px 8px; border-radius:6px;"></select>
+            <select id="ev-in-mult" style="background:var(--input-bg); color:var(--text-main); border:1px solid #475569; padding:6px 8px; border-radius:6px;">
+                <option value="1">1x Normal (kein Bonus)</option>
+                <option value="2">2x Marken / Punkte</option>
+                <option value="3">3x Mega-Bonus</option>
+            </select>
+            <label style="color:#cbd5e1;">Start (leer = sofort): <input type="datetime-local" id="ev-in-time" style="background:var(--input-bg); color:var(--text-main); border:1px solid #475569; padding:5px; border-radius:6px;"></label>
+            <label style="color:#facc15; cursor:pointer;"><input type="checkbox" id="ev-in-cd" checked> ⏳ Countdown anzeigen</label>
+            <button class="btn-small" style="background:#16a34a;" onclick="publishLiveEvent()">🚀 Planen / Live</button>
+            <button class="btn-small" style="background:#dc2626;" onclick="stopLiveEvent()">✖ Beenden</button>
+            <span id="live-status-msg" style="font-weight:bold; color:#4ade80;"></span>
+        </div>
     </div>
 
     <div class="top-bar">
@@ -234,6 +243,7 @@
             <button class="btn-small" style="background:#475569; width:100%; padding:9px;" onclick="closeSettingsModal()">Schließen</button>
         </div>
     </div>
+
 <!-- === TEIL 4: POPUP-FENSTER (NEUES SPIEL, ACCOUNT, ADMIN, UPDATE) === -->
     <div class="modal-bg hidden" id="new-game-modal">
         <div class="modal-box">
@@ -575,10 +585,11 @@
                 grid.appendChild(addCard);
             }
         }
-<!-- === TEIL 8: FIREBASE LIVE-EVENTS & ONLINE-UPDATE-SYSTEM === -->
+<!-- === TEIL 8: FIREBASE LIVE-EVENTS, COUNTDOWN & ONLINE-UPDATES === -->
         const FB_PART1 = "https://spielesammlung-live-default-rtdb";
         const FB_PART2 = ".europe-west1.firebasedatabase.app";
         const FIREBASE_DB = FB_PART1 + FB_PART2;
+        let currentLiveEvent = null;
 
         async function downloadInstaller() {
             const gh1 = "https://raw." + "githubusercontent.com";
@@ -594,68 +605,94 @@
             } catch (e) {}
         }
 
+        function fillEventGameSelect() {
+            const sel = document.getElementById("ev-in-game");
+            if (!sel) return;
+            const prev = sel.value;
+            sel.innerHTML = `<option value="all">🎮 Alle Spiele</option>` + appData.spiele.map(s => `<option value="${s.titel}">🕹️ Nur ${s.titel}</option>`).join("");
+            if (prev) sel.value = prev;
+        }
+
         async function publishLiveEvent() {
             const status = document.getElementById("live-status-msg");
             status.textContent = "⏳ Sende...";
             const title = document.getElementById("ev-in-title").value.trim() || "🔥 LIVE-EVENT";
-            const desc = document.getElementById("ev-in-desc").value.trim() || "Viel Spaß beim Spielen!";
+            const desc = document.getElementById("ev-in-desc").value.trim() || "Mach mit beim Event!";
+            const startMsg = document.getElementById("ev-in-startmsg").value.trim() || desc;
+            const targetGame = document.getElementById("ev-in-game").value || "all";
             const mult = Number(document.getElementById("ev-in-mult").value) || 1;
-            const payload = { active: true, title, desc, mult, updatedAt: Date.now() };
+            const timeVal = document.getElementById("ev-in-time").value;
+            const startAt = timeVal ? new Date(timeVal).getTime() : Date.now();
+            const showCountdown = document.getElementById("ev-in-cd").checked;
+
+            const payload = { active: true, title, desc, startMsg, targetGame, mult, startAt, showCountdown };
             try {
                 const res = await fetch(`${FIREBASE_DB}/liveEvent.json`, { method: "PUT", body: JSON.stringify(payload) });
-                status.textContent = res.ok ? "✅ Live gesendet!" : "❌ Fehler (" + res.status + ")";
+                status.textContent = res.ok ? "✅ Event gespeichert!" : "❌ Fehler";
                 syncLiveEvent();
             } catch (e) { status.textContent = "❌ Keine Verbindung!"; }
         }
 
         async function stopLiveEvent() {
-            const status = document.getElementById("live-status-msg");
             try {
                 await fetch(`${FIREBASE_DB}/liveEvent.json`, { method: "PUT", body: JSON.stringify({ active: false }) });
-                status.textContent = "⏹ Beendet";
+                document.getElementById("live-status-msg").textContent = "⏹ Beendet";
                 syncLiveEvent();
             } catch (e) {}
         }
 
+        function renderLiveBannerTick() {
+            const banner = document.getElementById("live-event-banner");
+            const ev = currentLiveEvent;
+            if (!ev || !ev.active) { banner.style.display = "none"; localStorage.removeItem("active_live_event"); return; }
+
+            banner.style.display = "flex";
+            const now = Date.now();
+            const diff = (ev.startAt || 0) - now;
+            const gameLabel = ev.targetGame && ev.targetGame !== "all" ? `🎯 Spiel: ${ev.targetGame}` : "🎮 Alle Spiele";
+            const multLabel = ev.mult > 1 ? ` • ⚡ ${ev.mult}x Bonus` : "";
+
+            if (diff > 0) {
+                banner.style.background = "linear-gradient(90deg, #1e3a8a, #2563eb, #1e3a8a)";
+                document.getElementById("live-ev-title").textContent = "📅 GEPLANT: " + ev.title;
+                document.getElementById("live-ev-desc").textContent = ev.desc;
+                const dStr = new Date(ev.startAt).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+                document.getElementById("live-ev-meta").textContent = `${gameLabel}${multLabel} • Start: ${dStr} Uhr`;
+                if (ev.showCountdown) {
+                    const s = Math.floor(diff / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+                    document.getElementById("live-ev-badge").textContent = `⏳ ${h > 0 ? h + "h " : ""}${String(m).padStart(2, "0")}m ${String(sec).padStart(2, "0")}s`;
+                } else { document.getElementById("live-ev-badge").textContent = `📅 ${dStr}`; }
+            } else {
+                banner.style.background = "linear-gradient(90deg, #b45309, #ea580c, #b45309)";
+                document.getElementById("live-ev-title").textContent = "🔥 JETZT LIVE: " + ev.title;
+                document.getElementById("live-ev-desc").textContent = ev.startMsg || ev.desc;
+                document.getElementById("live-ev-meta").textContent = `${gameLabel}${multLabel}`;
+                document.getElementById("live-ev-badge").textContent = ev.mult > 1 ? `⚡ ${ev.mult}x LIVE` : "🔴 LIVE";
+                localStorage.setItem("active_live_event", JSON.stringify(ev));
+            }
+        }
+
         async function syncLiveEvent() {
             const adminEvBox = document.getElementById("admin-event-panel");
-            if (adminEvBox) adminEvBox.style.display = adminModeActive ? "flex" : "none";
+            if (adminEvBox) { adminEvBox.style.display = adminModeActive ? "flex" : "none"; if (adminModeActive) fillEventGameSelect(); }
             try {
                 const res = await fetch(`${FIREBASE_DB}/liveEvent.json?t=${Date.now()}`);
-                if (!res.ok) return;
-                const ev = await res.json();
-                const banner = document.getElementById("live-event-banner");
-                if (ev && ev.active) {
-                    banner.style.display = "flex";
-                    document.getElementById("live-ev-title").textContent = ev.title;
-                    document.getElementById("live-ev-desc").textContent = ev.desc;
-                    document.getElementById("live-ev-badge").textContent = ev.mult > 1 ? `⚡ ${ev.mult}x MARKEN LIVE` : "🔴 LIVE";
-                    localStorage.setItem("active_live_event", JSON.stringify(ev));
-                } else {
-                    banner.style.display = "none";
-                    localStorage.removeItem("active_live_event");
-                }
+                if (res.ok) { currentLiveEvent = await res.json(); renderLiveBannerTick(); }
             } catch (e) {}
         }
 
         async function announceOnlineUpdate() {
             const msg = document.getElementById("up-announce-msg");
-            if (msg) msg.textContent = "⏳ Sende Update-Info...";
-            const payload = {
-                version: appData.version,
-                updates: appData.updates.slice(0, 4),
-                publishedAt: Date.now()
-            };
+            if (msg) msg.textContent = "⏳ Sende...";
             try {
-                await fetch(`${FIREBASE_DB}/latestUpdate.json`, { method: "PUT", body: JSON.stringify(payload) });
-                if (msg) msg.textContent = "✅ Update " + appData.version + " ist live!";
-            } catch (e) { if (msg) msg.textContent = "❌ Fehler!"; }
+                await fetch(`${FIREBASE_DB}/latestUpdate.json`, { method: "PUT", body: JSON.stringify({ version: appData.version, updates: appData.updates.slice(0, 4) }) });
+                if (msg) msg.textContent = "✅ Update " + appData.version + " live!";
+            } catch (e) {}
         }
 
         async function checkForOnlineUpdate() {
             try {
                 const res = await fetch(`${FIREBASE_DB}/latestUpdate.json?t=${Date.now()}`);
-                if (!res.ok) return;
                 const remote = await res.json();
                 if (remote && remote.version && remote.version !== appData.version) {
                     const logHtml = (remote.updates || []).map(u => `<li>${u}</li>`).join("");
@@ -667,10 +704,12 @@
 
         applySettings();
         if (settings.music) window.addEventListener("pointerdown", () => startBgMusic(), { once: true });
-        renderAll();
-        syncLiveEvent();
-        setInterval(syncLiveEvent, 3500);
+        renderAll(); syncLiveEvent();
+        setInterval(syncLiveEvent, 4000);
+        setInterval(renderLiveBannerTick, 1000);
         checkForOnlineUpdate();
     </script>
 </body>
 </html>
+
+
