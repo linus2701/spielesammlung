@@ -424,8 +424,26 @@
             bot.nextDir = bestDir;
             updateSprint(bot, bot.energy > 70 && bestDist < 8);
         }
-<!-- === TEIL 6: SPRINT, BEWEGUNG & ONLINE-SYNCHRONISATION === -->
+<!-- === TEIL 6: SPRINT, SPEZIAL-EVENTS & ONLINE-SYNCHRONISATION === -->
+        function getSnackeEventEffects() {
+            const list = JSON.parse(localStorage.getItem("active_live_events") || "[]");
+            let mult = 1, megaSprint = false;
+            list.forEach(ev => {
+                if (ev.targetGame === "all" || (ev.targetGame && ev.targetGame.toLowerCase().includes("snacke"))) {
+                    mult = Math.max(mult, Number(ev.mult) || 1);
+                    if (ev.special === "mega_sprint") megaSprint = true;
+                }
+            });
+            return { mult, megaSprint };
+        }
+
         function updateSprint(snake, wantsSprint) {
+            if (getSnackeEventEffects().megaSprint) {
+                snake.sprinting = wantsSprint;
+                snake.energy = 100;
+                snake.overheated = false;
+                return;
+            }
             if (wantsSprint && !snake.overheated && snake.energy > 0) {
                 snake.sprinting = true;
                 snake.energy = Math.max(0, snake.energy - 3.2);
@@ -449,11 +467,15 @@
             snake.body.unshift(nh);
             const fIdx = foods.findIndex(f => f.x === nh.x && f.y === nh.y);
             if (fIdx >= 0) {
+                const ev = getSnackeEventEffects();
                 const isGold = foods[fIdx].golden;
-                snake.score += isGold ? 3 : 1;
+                snake.score += (isGold ? 3 : 1) * ev.mult;
                 if (isGold) snake.body.push({ ...snake.body[snake.body.length - 1] });
                 foods.splice(fIdx, 1);
-                spawnFoods(6);
+                while (foods.length < 6) {
+                    const fx = Math.floor(Math.random() * COLS), fy = Math.floor(Math.random() * ROWS);
+                    if (!isCellBlocked(fx, fy)) foods.push({ x: fx, y: fy, golden: Math.random() < (ev.megaSprint ? 0.75 : 0.22) });
+                }
                 if (snake.slot === mySlot) playTone(isGold ? 760 : 520, "triangle", 0.1);
             } else {
                 snake.body.pop();

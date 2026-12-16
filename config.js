@@ -1,6 +1,8 @@
 const SPIELESAMMLUNG = {
-    "version": "v1.0beata",
+    "version": "v1.0alpha",
     "updates": [
+        "spezial event hinzugefügt",
+        "events hinzugefügt",
         "bugs behoben",
         "snacke_1v1 beschreibung geändert",
         "snacke_1v1 fertiggesctellt",

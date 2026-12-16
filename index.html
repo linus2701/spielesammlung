@@ -144,35 +144,41 @@
         .reset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     </style>
 </head>
-<!-- === TEIL 3: LIVE-EVENT BANNER, TERMIN-PLANUNG & KOPFLEISTE === -->
+<!-- === TEIL 3: MULTI-EVENT BANNER, EVENT-PLANER & KOPFLEISTE === -->
 <body>
-    <div id="live-event-banner" style="display:none; background:linear-gradient(90deg, #b45309, #ea580c, #b45309); color:white; padding:12px 20px; border-radius:12px; margin-bottom:20px; border:2px solid #facc15; box-shadow:0 6px 20px rgba(234,88,12,0.4); justify-content:space-between; align-items:center; gap:15px;">
-        <div>
-            <strong id="live-ev-title" style="font-size:1.1rem; color:#fef08a;">🔥 LIVE-EVENT</strong>
-            <div id="live-ev-desc" style="font-size:0.9rem; margin-top:2px;"></div>
-            <div id="live-ev-meta" style="font-size:0.8rem; color:#fde047; margin-top:4px; font-weight:bold;"></div>
-        </div>
-        <span id="live-ev-badge" style="background:#0f172a; color:#facc15; padding:6px 14px; border-radius:8px; font-weight:bold; font-size:0.9rem; white-space:nowrap;">LIVE</span>
-    </div>
+    <div id="live-events-container" style="display:flex; flex-direction:column; gap:10px; margin-bottom:18px;"></div>
 
     <div id="admin-event-panel" style="display:none; background:rgba(250,204,21,0.1); border:1px dashed #facc15; border-radius:12px; padding:12px 16px; margin-bottom:20px; flex-direction:column; gap:8px;">
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-            <strong style="color:#facc15;">📡 Event-Planer:</strong>
-            <input class="admin-input" id="ev-in-title" placeholder="Event-Titel (z.B. Doppel-Marken!)" style="max-width:190px;">
+            <strong style="color:#facc15;">📡 Neues Event erstellen:</strong>
+            <input class="admin-input" id="ev-in-title" placeholder="Event-Titel (z.B. Mond-Chaos!)" style="max-width:190px;">
             <input class="admin-input" id="ev-in-desc" placeholder="Vorab-Info / Beschreibung...">
-            <input class="admin-input" id="ev-in-startmsg" placeholder="Start-Nachricht (wenn es losgeht)..." style="max-width:220px;">
+            <input class="admin-input" id="ev-in-startmsg" placeholder="Start-Nachricht (wenn es losgeht)..." style="max-width:210px;">
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
             <select id="ev-in-game" style="background:var(--input-bg); color:var(--text-main); border:1px solid #475569; padding:6px 8px; border-radius:6px;"></select>
             <select id="ev-in-mult" style="background:var(--input-bg); color:var(--text-main); border:1px solid #475569; padding:6px 8px; border-radius:6px;">
-                <option value="1">1x Normal (kein Bonus)</option>
+                <option value="1">1x Normal</option>
                 <option value="2">2x Marken / Punkte</option>
                 <option value="3">3x Mega-Bonus</option>
             </select>
-            <label style="color:#cbd5e1;">Start (leer = sofort): <input type="datetime-local" id="ev-in-time" style="background:var(--input-bg); color:var(--text-main); border:1px solid #475569; padding:5px; border-radius:6px;"></label>
-            <label style="color:#facc15; cursor:pointer;"><input type="checkbox" id="ev-in-cd" checked> ⏳ Countdown anzeigen</label>
-            <button class="btn-small" style="background:#16a34a;" onclick="publishLiveEvent()">🚀 Planen / Live</button>
-            <button class="btn-small" style="background:#dc2626;" onclick="stopLiveEvent()">✖ Beenden</button>
+            <select id="ev-in-special" style="background:var(--input-bg); color:#facc15; border:1px solid #facc15; padding:6px 8px; border-radius:6px; font-weight:bold;">
+                <option value="none">✨ Spezial: Keine</option>
+                <option value="free_airstrike">☄️ Angry Birds: Gratis Bomben & Mega-Vogel</option>
+                <option value="low_gravity">🌙 Angry Birds: Mond-Schwerkraft</option>
+                <option value="mega_sprint">🚀 Snacke: Unendlich Sprint & Gold-Äpfel</option>
+            </select>
+            <label style="color:#cbd5e1;">Start: <input type="datetime-local" id="ev-in-time" style="background:var(--input-bg); color:var(--text-main); border:1px solid #475569; padding:5px; border-radius:6px;"></label>
+            <select id="ev-in-dur" style="background:var(--input-bg); color:var(--text-main); border:1px solid #475569; padding:6px 8px; border-radius:6px;">
+                <option value="0">Dauer: Unbegrenzt</option>
+                <option value="15">15 Min.</option>
+                <option value="30">30 Min.</option>
+                <option value="60" selected>1 Std.</option>
+                <option value="120">2 Std.</option>
+                <option value="1440">24 Std.</option>
+            </select>
+            <label style="color:#facc15; cursor:pointer;"><input type="checkbox" id="ev-in-cd" checked> ⏳ Countdown</label>
+            <button class="btn-small" style="background:#16a34a;" onclick="publishLiveEvent()">➕ Event hinzufügen</button>
             <span id="live-status-msg" style="font-weight:bold; color:#4ade80;"></span>
         </div>
     </div>
@@ -206,29 +212,13 @@
     <div class="modal-bg hidden" id="settings-modal">
         <div class="modal-box">
             <h2>⚙️ Einstellungen</h2>
-            <div class="setting-row">
-                <span>🌓 Design (Dark / White)</span>
-                <button class="btn-small" id="btn-theme" onclick="toggleTheme()">Dark Mode</button>
-            </div>
-            <div class="setting-row">
-                <span>🎵 Musik (<span id="song-label">Song 1</span>)</span>
-                <div style="display:flex; gap:6px;">
-                    <button class="btn-small" style="background:#334155;" onclick="nextSong()" title="Nächster Song">⏭</button>
-                    <button class="btn-small" id="btn-music" onclick="toggleMusic()">AUS</button>
-                </div>
-            </div>
-            <div class="setting-row">
-                <span>🔉 Lautstärke (<span id="vol-label">40%</span>)</span>
-                <input type="range" id="vol-slider" min="0" max="100" value="40" style="width:130px; padding:0;" oninput="changeVolume(this.value)">
-            </div>
-            <div class="setting-row">
-                <span>🔊 Sound-Effekte</span>
-                <button class="btn-small" id="btn-sfx" onclick="toggleSfx()">AN</button>
-            </div>
+            <div class="setting-row"><span>🌓 Design (Dark / White)</span><button class="btn-small" id="btn-theme" onclick="toggleTheme()">Dark Mode</button></div>
+            <div class="setting-row"><span>🎵 Musik (<span id="song-label">Song 1</span>)</span><div style="display:flex; gap:6px;"><button class="btn-small" style="background:#334155;" onclick="nextSong()">⏭</button><button class="btn-small" id="btn-music" onclick="toggleMusic()">AUS</button></div></div>
+            <div class="setting-row"><span>🔉 Lautstärke (<span id="vol-label">40%</span>)</span><input type="range" id="vol-slider" min="0" max="100" value="40" style="width:130px; padding:0;" oninput="changeVolume(this.value)"></div>
+            <div class="setting-row"><span>🔊 Sound-Effekte</span><button class="btn-small" id="btn-sfx" onclick="toggleSfx()">AN</button></div>
             <div id="pw-change-section" style="display:flex; flex-direction:column; gap:7px; border-top:1px solid rgba(148,163,184,0.25); padding-top:8px;">
                 <strong style="font-size:0.88rem;">🔑 Account-Passwort ändern</strong>
-                <input type="password" id="old-pw" placeholder="Aktuelles Passwort">
-                <input type="password" id="new-pw" placeholder="Neues Passwort (mind. 3 Zeichen)">
+                <input type="password" id="old-pw" placeholder="Aktuelles Passwort"><input type="password" id="new-pw" placeholder="Neues Passwort (mind. 3 Zeichen)">
                 <button class="btn-small" style="background:#16a34a;" onclick="changeAccountPassword()">Passwort speichern</button>
             </div>
             <div style="display:flex; flex-direction:column; gap:7px; border-top:1px solid rgba(148,163,184,0.25); padding-top:8px;">
@@ -585,23 +575,26 @@
                 grid.appendChild(addCard);
             }
         }
-<!-- === TEIL 8: FIREBASE LIVE-EVENTS, COUNTDOWN & ONLINE-UPDATES === -->
+<!-- === TEIL 8A: FIREBASE MULTI-EVENTS & WINDOWS-BENACHRICHTIGUNG === -->
         const FB_PART1 = "https://spielesammlung-live-default-rtdb";
         const FB_PART2 = ".europe-west1.firebasedatabase.app";
         const FIREBASE_DB = FB_PART1 + FB_PART2;
-        let currentLiveEvent = null;
+        let allLiveEvents = {};
+
+        const SPECIAL_LABELS = {
+            none: "",
+            free_airstrike: "☄️ Gratis Bomben & Mega-Vogel",
+            low_gravity: "🌙 Mond-Schwerkraft",
+            mega_sprint: "🚀 Unendlich Sprint & Gold-Äpfel"
+        };
 
         async function downloadInstaller() {
             const gh1 = "https://raw." + "githubusercontent.com";
             const gh2 = "/linus2701/spielesammlung/main/Spielesammlung_Installer.bat?t=" + Date.now();
             try {
                 const res = await fetch(gh1 + gh2);
-                const text = await res.text();
-                const blob = new Blob([text], { type: "application/octet-stream" });
-                const a = document.createElement("a");
-                a.href = URL.createObjectURL(blob);
-                a.download = "Spielesammlung_Installer.bat";
-                a.click();
+                const blob = new Blob([await res.text()], { type: "application/octet-stream" });
+                const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Spielesammlung_Installer.bat"; a.click();
             } catch (e) {}
         }
 
@@ -613,71 +606,126 @@
             if (prev) sel.value = prev;
         }
 
+        function formatRestTime(ms) {
+            const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+            return `${h > 0 ? h + "h " : ""}${String(m).padStart(2, "0")}m ${String(sec).padStart(2, "0")}s`;
+        }
+
+        async function toggleEventNotify(evId) {
+            let saved = JSON.parse(localStorage.getItem("notify_event_ids") || "[]");
+            if (saved.includes(evId)) {
+                saved = saved.filter(id => id !== evId);
+            } else {
+                if ("Notification" in window && Notification.permission !== "granted") {
+                    const perm = await Notification.requestPermission();
+                    if (perm !== "granted") return;
+                }
+                saved.push(evId);
+            }
+            localStorage.setItem("notify_event_ids", JSON.stringify(saved));
+            renderLiveBannerTick();
+        }
+
+        function sendWindowsNotification(ev) {
+            try {
+                const ac = new (window.AudioContext || window.webkitAudioContext)();
+                [523.25, 659.25, 783.99].forEach((f, i) => {
+                    const o = ac.createOscillator(), g = ac.createGain();
+                    o.type = "triangle"; o.frequency.value = f;
+                    g.gain.setValueAtTime(0.15, ac.currentTime + i * 0.1);
+                    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + i * 0.1 + 0.3);
+                    o.connect(g); g.connect(ac.destination); o.start(ac.currentTime + i * 0.1); o.stop(ac.currentTime + i * 0.1 + 0.32);
+                });
+            } catch (e) {}
+            if ("Notification" in window && Notification.permission === "granted") {
+                new Notification("🔥 Event gestartet: " + ev.title, { body: ev.startMsg || ev.desc });
+            }
+        }
+<!-- === TEIL 8B: MULTI-EVENT RENDERING, LÖSCHEN & UPDATE-CHECK === -->
         async function publishLiveEvent() {
             const status = document.getElementById("live-status-msg");
             status.textContent = "⏳ Sende...";
+            const id = "ev_" + Date.now();
             const title = document.getElementById("ev-in-title").value.trim() || "🔥 LIVE-EVENT";
             const desc = document.getElementById("ev-in-desc").value.trim() || "Mach mit beim Event!";
             const startMsg = document.getElementById("ev-in-startmsg").value.trim() || desc;
             const targetGame = document.getElementById("ev-in-game").value || "all";
             const mult = Number(document.getElementById("ev-in-mult").value) || 1;
+            const special = document.getElementById("ev-in-special").value || "none";
             const timeVal = document.getElementById("ev-in-time").value;
             const startAt = timeVal ? new Date(timeVal).getTime() : Date.now();
+            const durMin = Number(document.getElementById("ev-in-dur").value) || 0;
+            const endAt = durMin > 0 ? startAt + (durMin * 60000) : 0;
             const showCountdown = document.getElementById("ev-in-cd").checked;
 
-            const payload = { active: true, title, desc, startMsg, targetGame, mult, startAt, showCountdown };
+            const payload = { id, title, desc, startMsg, targetGame, mult, special, startAt, endAt, showCountdown };
             try {
-                const res = await fetch(`${FIREBASE_DB}/liveEvent.json`, { method: "PUT", body: JSON.stringify(payload) });
-                status.textContent = res.ok ? "✅ Event gespeichert!" : "❌ Fehler";
+                const res = await fetch(`${FIREBASE_DB}/liveEvents/${id}.json`, { method: "PUT", body: JSON.stringify(payload) });
+                status.textContent = res.ok ? "✅ Event hinzugefügt!" : "❌ Fehler";
                 syncLiveEvent();
             } catch (e) { status.textContent = "❌ Keine Verbindung!"; }
         }
 
-        async function stopLiveEvent() {
-            try {
-                await fetch(`${FIREBASE_DB}/liveEvent.json`, { method: "PUT", body: JSON.stringify({ active: false }) });
-                document.getElementById("live-status-msg").textContent = "⏹ Beendet";
-                syncLiveEvent();
-            } catch (e) {}
+        async function deleteLiveEvent(id) {
+            try { await fetch(`${FIREBASE_DB}/liveEvents/${id}.json`, { method: "DELETE" }); syncLiveEvent(); } catch (e) {}
         }
 
         function renderLiveBannerTick() {
-            const banner = document.getElementById("live-event-banner");
-            const ev = currentLiveEvent;
-            if (!ev || !ev.active) { banner.style.display = "none"; localStorage.removeItem("active_live_event"); return; }
-
-            banner.style.display = "flex";
+            const box = document.getElementById("live-events-container");
             const now = Date.now();
-            const diff = (ev.startAt || 0) - now;
-            const gameLabel = ev.targetGame && ev.targetGame !== "all" ? `🎯 Spiel: ${ev.targetGame}` : "🎮 Alle Spiele";
-            const multLabel = ev.mult > 1 ? ` • ⚡ ${ev.mult}x Bonus` : "";
+            const notifyIds = JSON.parse(localStorage.getItem("notify_event_ids") || "[]");
+            const notifiedIds = JSON.parse(localStorage.getItem("notified_event_ids") || "[]");
+            const activeForGames = [];
+            let html = "";
 
-            if (diff > 0) {
-                banner.style.background = "linear-gradient(90deg, #1e3a8a, #2563eb, #1e3a8a)";
-                document.getElementById("live-ev-title").textContent = "📅 GEPLANT: " + ev.title;
-                document.getElementById("live-ev-desc").textContent = ev.desc;
-                const dStr = new Date(ev.startAt).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-                document.getElementById("live-ev-meta").textContent = `${gameLabel}${multLabel} • Start: ${dStr} Uhr`;
-                if (ev.showCountdown) {
-                    const s = Math.floor(diff / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-                    document.getElementById("live-ev-badge").textContent = `⏳ ${h > 0 ? h + "h " : ""}${String(m).padStart(2, "0")}m ${String(sec).padStart(2, "0")}s`;
-                } else { document.getElementById("live-ev-badge").textContent = `📅 ${dStr}`; }
-            } else {
-                banner.style.background = "linear-gradient(90deg, #b45309, #ea580c, #b45309)";
-                document.getElementById("live-ev-title").textContent = "🔥 JETZT LIVE: " + ev.title;
-                document.getElementById("live-ev-desc").textContent = ev.startMsg || ev.desc;
-                document.getElementById("live-ev-meta").textContent = `${gameLabel}${multLabel}`;
-                document.getElementById("live-ev-badge").textContent = ev.mult > 1 ? `⚡ ${ev.mult}x LIVE` : "🔴 LIVE";
-                localStorage.setItem("active_live_event", JSON.stringify(ev));
-            }
+            Object.values(allLiveEvents || {}).forEach(ev => {
+                if (!ev || !ev.id) return;
+                if (ev.endAt > 0 && now >= ev.endAt) {
+                    if (adminModeActive) deleteLiveEvent(ev.id);
+                    return;
+                }
+                const diff = (ev.startAt || 0) - now;
+                const gameLabel = ev.targetGame && ev.targetGame !== "all" ? `🎯 ${ev.targetGame}` : "🎮 Alle Spiele";
+                const multLabel = ev.mult > 1 ? ` • ⚡ ${ev.mult}x` : "";
+                const specLabel = SPECIAL_LABELS[ev.special] ? ` • ${SPECIAL_LABELS[ev.special]}` : "";
+
+                if (diff > 0) {
+                    const dStr = new Date(ev.startAt).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+                    const badge = ev.showCountdown ? `⏳ ${formatRestTime(diff)}` : `📅 ${dStr}`;
+                    const armed = notifyIds.includes(ev.id);
+                    html += `<div style="background:linear-gradient(90deg,#1e3a8a,#2563eb,#1e3a8a); color:white; padding:11px 18px; border-radius:12px; border:2px solid #60a5fa; display:flex; justify-content:space-between; align-items:center; gap:12px;">
+                        <div><strong style="color:#fef08a;">📅 GEPLANT: ${ev.title}</strong><div style="font-size:0.88rem;">${ev.desc}</div><div style="font-size:0.78rem; color:#bfdbfe; font-weight:bold;">${gameLabel}${multLabel}${specLabel} • Start: ${dStr} Uhr</div></div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <button class="btn-small" style="background:${armed ? '#16a34a' : '#0f172a'}; border:1px solid #facc15; color:#facc15;" onclick="toggleEventNotify('${ev.id}')">${armed ? '🔔 AN' : '🔕 Erinnern'}</button>
+                            <span style="background:#0f172a; color:#facc15; padding:5px 12px; border-radius:8px; font-weight:bold; font-size:0.85rem;">${badge}</span>
+                            ${adminModeActive ? `<button class="btn-small" style="background:#dc2626;" onclick="deleteLiveEvent('${ev.id}')">✖</button>` : ""}
+                        </div></div>`;
+                } else {
+                    activeForGames.push(ev);
+                    if (notifyIds.includes(ev.id) && !notifiedIds.includes(ev.id)) {
+                        notifiedIds.push(ev.id);
+                        localStorage.setItem("notified_event_ids", JSON.stringify(notifiedIds));
+                        sendWindowsNotification(ev);
+                    }
+                    const endInfo = ev.endAt > 0 ? ` • Endet in ${formatRestTime(ev.endAt - now)}` : "";
+                    html += `<div style="background:linear-gradient(90deg,#b45309,#ea580c,#b45309); color:white; padding:11px 18px; border-radius:12px; border:2px solid #facc15; display:flex; justify-content:space-between; align-items:center; gap:12px;">
+                        <div><strong style="color:#fef08a;">🔥 LIVE: ${ev.title}</strong><div style="font-size:0.88rem;">${ev.startMsg || ev.desc}</div><div style="font-size:0.78rem; color:#fde047; font-weight:bold;">${gameLabel}${multLabel}${specLabel}${endInfo}</div></div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <span style="background:#0f172a; color:#facc15; padding:5px 12px; border-radius:8px; font-weight:bold; font-size:0.85rem;">${ev.mult > 1 ? `⚡ ${ev.mult}x LIVE` : '🔴 LIVE'}</span>
+                            ${adminModeActive ? `<button class="btn-small" style="background:#dc2626;" onclick="deleteLiveEvent('${ev.id}')">✖</button>` : ""}
+                        </div></div>`;
+                }
+            });
+            box.innerHTML = html;
+            localStorage.setItem("active_live_events", JSON.stringify(activeForGames));
         }
 
         async function syncLiveEvent() {
             const adminEvBox = document.getElementById("admin-event-panel");
             if (adminEvBox) { adminEvBox.style.display = adminModeActive ? "flex" : "none"; if (adminModeActive) fillEventGameSelect(); }
             try {
-                const res = await fetch(`${FIREBASE_DB}/liveEvent.json?t=${Date.now()}`);
-                if (res.ok) { currentLiveEvent = await res.json(); renderLiveBannerTick(); }
+                const res = await fetch(`${FIREBASE_DB}/liveEvents.json?t=${Date.now()}`);
+                if (res.ok) { allLiveEvents = (await res.json()) || {}; renderLiveBannerTick(); }
             } catch (e) {}
         }
 
@@ -711,5 +759,3 @@
     </script>
 </body>
 </html>
-
-

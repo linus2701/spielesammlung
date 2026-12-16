@@ -204,7 +204,7 @@
             </div>
         </div>
     </div>
-<!-- === TEIL 3: MUSIK & 20 LANGZEIT-MISSIONEN === -->
+<!-- === TEIL 3: MUSIK, SPEZIAL-EVENTS & 20 LANGZEIT-MISSIONEN === -->
     <script>
         const canvas = document.getElementById("game");
         const ctx = canvas.getContext("2d");
@@ -214,6 +214,19 @@
         const MAX_PULL = 95;
         const GRAVITY = 0.28;
         const TOTAL_LEVELS = 5;
+
+        function getAbEventEffects() {
+            const list = JSON.parse(localStorage.getItem("active_live_events") || "[]");
+            let mult = 1, freeAirstrike = false, lowGrav = false;
+            list.forEach(ev => {
+                if (ev.targetGame === "all" || (ev.targetGame && ev.targetGame.toLowerCase().includes("angry"))) {
+                    mult = Math.max(mult, Number(ev.mult) || 1);
+                    if (ev.special === "free_airstrike") freeAirstrike = true;
+                    if (ev.special === "low_gravity") lowGrav = true;
+                }
+            });
+            return { mult, freeAirstrike, lowGrav };
+        }
 
         const appSettings = JSON.parse(localStorage.getItem("app_settings") || "null") || { music: false, volume: 0.4, sfx: true };
         const bgPlaylist = [
@@ -283,14 +296,16 @@
 
         function addStat(key, amount = 1) {
             abProgress.stats[key] = (abProgress.stats[key] || 0) + amount;
+            const mult = getAbEventEffects().mult;
             while (abProgress.missionIdx < MISSIONS.length) {
                 const m = MISSIONS[abProgress.missionIdx];
                 if ((abProgress.stats[m.stat] || 0) >= m.goal) {
-                    abProgress.medals += m.reward;
-                    abProgress.totalMedalsEarned += m.reward;
+                    const gain = m.reward * mult;
+                    abProgress.medals += gain;
+                    abProgress.totalMedalsEarned += gain;
                     abProgress.missionIdx++;
                     playSound("win");
-                    showToast(`🏆 Mission ${abProgress.missionIdx}/20 geschafft! +${m.reward} 🏅`);
+                    showToast(`🏆 Mission ${abProgress.missionIdx}/20 geschafft! +${gain} 🏅`);
                 } else { break; }
             }
             localStorage.setItem("angrybirds_missions", JSON.stringify(abProgress));
@@ -304,6 +319,7 @@
             const titleEl = document.getElementById("mission-title");
             const barEl = document.getElementById("mission-bar");
             const txtEl = document.getElementById("mission-progress-text");
+            const mult = getAbEventEffects().mult;
 
             if (abProgress.missionIdx >= MISSIONS.length) {
                 titleEl.textContent = "👑 Alle 20 Missionen abgeschlossen!";
@@ -312,7 +328,7 @@
             } else {
                 const m = MISSIONS[abProgress.missionIdx];
                 const cur = Math.min(m.goal, abProgress.stats[m.stat] || 0);
-                titleEl.textContent = `🏆 Mission ${abProgress.missionIdx + 1}/20: ${m.text} (+${m.reward} 🏅)`;
+                titleEl.textContent = `🏆 Mission ${abProgress.missionIdx + 1}/20: ${m.text} (+${m.reward * mult} 🏅)`;
                 barEl.style.width = Math.round((cur / m.goal) * 100) + "%";
                 txtEl.textContent = `${cur} / ${m.goal}`;
             }
