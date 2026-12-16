@@ -1,9 +1,10 @@
-<!-- === TEIL 1: HTML-KOPF & BASIS-DESIGN === -->
+<!-- === TEIL 1: HTML-KOPF, ICON & BASIS-DESIGN === -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
     <meta charset="UTF-8">
     <title>Spielesammlung</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%230f172a'/><circle cx='21' cy='33' r='10' fill='%2300d2ff'/><circle cx='43' cy='33' r='10' fill='%2300d2ff'/><rect x='21' y='23' width='22' height='15' fill='%2300d2ff'/><rect x='19' y='28' width='3' height='10' fill='%230f172a'/><rect x='16' y='31' width='9' height='3' fill='%230f172a'/><circle cx='42' cy='29' r='2.5' fill='%23f43f5e'/><circle cx='46' cy='33' r='2.5' fill='%23f43f5e'/></svg>">
     <style>
         :root {
             --bg-grad: radial-gradient(circle at top, #1e2746, #0f1322);
@@ -143,8 +144,30 @@
         .reset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     </style>
 </head>
-<!-- === TEIL 3: SEITEN-STRUKTUR & EINSTELLUNGEN-FENSTER === -->
+<!-- === TEIL 3: LIVE-EVENT BANNER, KOPFLEISTE & EINSTELLUNGEN === -->
 <body>
+    <div id="live-event-banner" style="display:none; background:linear-gradient(90deg, #b45309, #ea580c, #b45309); color:white; padding:12px 20px; border-radius:12px; margin-bottom:20px; border:2px solid #facc15; box-shadow:0 6px 20px rgba(234,88,12,0.4); justify-content:space-between; align-items:center; gap:15px;">
+        <div>
+            <strong id="live-ev-title" style="font-size:1.1rem; color:#fef08a;">🔥 LIVE-EVENT</strong>
+            <div id="live-ev-desc" style="font-size:0.9rem; margin-top:2px;"></div>
+        </div>
+        <span id="live-ev-badge" style="background:#0f172a; color:#facc15; padding:5px 12px; border-radius:8px; font-weight:bold; font-size:0.85rem;">LIVE</span>
+    </div>
+
+    <div id="admin-event-panel" style="display:none; background:rgba(250,204,21,0.1); border:1px dashed #facc15; border-radius:12px; padding:12px 16px; margin-bottom:20px; gap:10px; align-items:center; flex-wrap:wrap;">
+        <strong style="color:#facc15;">📡 Live-Event senden:</strong>
+        <input class="admin-input" id="ev-in-title" placeholder="Event-Titel (z.B. Doppel-Marken!)" style="max-width:200px;">
+        <input class="admin-input" id="ev-in-desc" placeholder="Nachricht an alle Spieler...">
+        <select id="ev-in-mult" style="background:var(--input-bg); color:var(--text-main); border:1px solid #475569; padding:6px 8px; border-radius:6px;">
+            <option value="1">1x Normal</option>
+            <option value="2">2x Marken-Event</option>
+            <option value="3">3x Mega-Event</option>
+        </select>
+        <button class="btn-small" style="background:#16a34a;" onclick="publishLiveEvent()">🚀 Live schalten</button>
+        <button class="btn-small" style="background:#dc2626;" onclick="stopLiveEvent()">✖ Beenden</button>
+        <span id="live-status-msg" style="font-size:0.85rem; font-weight:bold; color:#facc15;"></span>
+    </div>
+
     <div class="top-bar">
         <div class="left-header">
             <div class="title-box">
@@ -272,7 +295,7 @@
             <div id="up-pop-text" style="font-size:0.92rem; line-height:1.45;"></div>
             <p style="font-size:0.8rem; color:var(--text-muted);">Klicke auf Herunterladen und starte danach die heruntergeladene Datei <strong>Spielesammlung_Installer.bat</strong> (Account & Highscores bleiben erhalten!).</p>
             <div style="display:flex; gap:8px; margin-top:4px;">
-                <a href="https://githubusercontent.com" download="Spielesammlung_Installer.bat" class="btn-small" style="flex:1; padding:10px; background:#16a34a; text-align:center; text-decoration:none;">⬇️ Update herunterladen</a>
+                <button class="btn-small" style="flex:1; padding:10px; background:#16a34a;" onclick="downloadInstaller()">⬇️ Update herunterladen</button>
                 <button class="btn-small" style="background:#475569;" onclick="document.getElementById('update-popup-modal').classList.add('hidden')">Später</button>
             </div>
         </div>
@@ -411,7 +434,7 @@
         let adminModeActive = savedAdminFlag !== null ? (savedAdminFlag === "true") : !!(currentUser && currentUser.isAdmin);
         let editingGameIdx = -1;
 
-        function setAdminState(state) { adminModeActive = state; localStorage.setItem("admin_mode_active", adminModeActive ? "true" : "false"); }
+        function setAdminState(state) { adminModeActive = state; localStorage.setItem("admin_mode_active", adminModeActive ? "true" : "false"); syncLiveEvent(); }
         function saveAppData() { localStorage.setItem("app_config_data", JSON.stringify(appData)); renderAll(); }
 
         window.addEventListener("keydown", e => {
@@ -468,7 +491,7 @@
             localStorage.setItem("aktive_session", JSON.stringify(currentUser)); setAdminState(currentUser.isAdmin);
             closeAuthModal(); renderAll();
         }
-<!-- === TEIL 7: SPIEL-GENERATOR, RENDERING & ONLINE-UPDATE-CHECK === -->
+<!-- === TEIL 7: SPIEL-GENERATOR & MENÜ-RENDERING === -->
         function logout() { currentUser = null; setAdminState(false); localStorage.removeItem("aktive_session"); renderAll(); }
         function toggleAdminMode() { setAdminState(!adminModeActive); renderAll(); }
         function addLogEntry() {
@@ -552,10 +575,69 @@
                 grid.appendChild(addCard);
             }
         }
+<!-- === TEIL 8: FIREBASE LIVE-EVENTS & ONLINE-UPDATE-CHECK === -->
+        const FB_PART1 = "https://spielesammlung-live-default-rtdb";
+        const FB_PART2 = ".europe-west1.firebasedatabase.app";
+        const FIREBASE_DB = FB_PART1 + FB_PART2;
+
+        function downloadInstaller() {
+            const gh1 = "https://raw." + "githubusercontent.com";
+            const gh2 = "/linus2701/spielesammlung/main/Spielesammlung_Installer.bat";
+            const a = document.createElement("a");
+            a.href = gh1 + gh2;
+            a.download = "Spielesammlung_Installer.bat";
+            a.click();
+        }
+
+        async function publishLiveEvent() {
+            const status = document.getElementById("live-status-msg");
+            status.textContent = "⏳ Sende...";
+            const title = document.getElementById("ev-in-title").value.trim() || "🔥 LIVE-EVENT";
+            const desc = document.getElementById("ev-in-desc").value.trim() || "Viel Spaß beim Spielen!";
+            const mult = Number(document.getElementById("ev-in-mult").value) || 1;
+            const payload = { active: true, title, desc, mult, updatedAt: Date.now() };
+            try {
+                const res = await fetch(`${FIREBASE_DB}/liveEvent.json`, { method: "PUT", body: JSON.stringify(payload) });
+                status.textContent = res.ok ? "✅ Live gesendet!" : "❌ Fehler (" + res.status + ")";
+                syncLiveEvent();
+            } catch (e) { status.textContent = "❌ Keine Verbindung!"; }
+        }
+
+        async function stopLiveEvent() {
+            const status = document.getElementById("live-status-msg");
+            try {
+                await fetch(`${FIREBASE_DB}/liveEvent.json`, { method: "PUT", body: JSON.stringify({ active: false }) });
+                status.textContent = "⏹ Beendet";
+                syncLiveEvent();
+            } catch (e) {}
+        }
+
+        async function syncLiveEvent() {
+            const adminEvBox = document.getElementById("admin-event-panel");
+            if (adminEvBox) adminEvBox.style.display = adminModeActive ? "flex" : "none";
+            try {
+                const res = await fetch(`${FIREBASE_DB}/liveEvent.json?t=${Date.now()}`);
+                if (!res.ok) return;
+                const ev = await res.json();
+                const banner = document.getElementById("live-event-banner");
+                if (ev && ev.active) {
+                    banner.style.display = "flex";
+                    document.getElementById("live-ev-title").textContent = ev.title;
+                    document.getElementById("live-ev-desc").textContent = ev.desc;
+                    document.getElementById("live-ev-badge").textContent = ev.mult > 1 ? `⚡ ${ev.mult}x MARKEN LIVE` : "🔴 LIVE";
+                    localStorage.setItem("active_live_event", JSON.stringify(ev));
+                } else {
+                    banner.style.display = "none";
+                    localStorage.removeItem("active_live_event");
+                }
+            } catch (e) {}
+        }
 
         async function checkForOnlineUpdate() {
             try {
-                const res = await fetch("https://githubusercontent.com" + Date.now());
+                const cfg1 = "https://raw." + "githubusercontent.com";
+                const cfg2 = "/linus2701/spielesammlung/main/config.js?t=" + Date.now();
+                const res = await fetch(cfg1 + cfg2);
                 if (!res.ok) return;
                 const jsText = await res.text();
                 const jsonPart = jsText.replace(/^[\s\S]*?const\s+SPIELESAMMLUNG\s*=\s*/, "").replace(/;\s*$/, "");
@@ -571,6 +653,8 @@
         applySettings();
         if (settings.music) window.addEventListener("pointerdown", () => startBgMusic(), { once: true });
         renderAll();
+        syncLiveEvent();
+        setInterval(syncLiveEvent, 3500);
         checkForOnlineUpdate();
     </script>
 </body>

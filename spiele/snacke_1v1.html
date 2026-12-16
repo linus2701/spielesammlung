@@ -1,0 +1,592 @@
+<!-- === TEIL 1: HTML & DESIGN === -->
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Snacke 1v1 - Arena</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; user-select: none; }
+        body {
+            background: radial-gradient(circle at top, #1b2838, #0d131a);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+        .top-nav {
+            width: 860px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+        .back-btn {
+            background: #2b3a55;
+            color: white;
+            text-decoration: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        .back-btn:hover { background: #3d5278; }
+
+        .hud {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: rgba(255,255,255,0.07);
+            padding: 7px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.85rem;
+            flex-wrap: wrap;
+        }
+        .sprint-wrap { display: flex; align-items: center; gap: 5px; font-size: 0.8rem; }
+        .sprint-bar { width: 70px; height: 9px; background: #0f172a; border-radius: 4px; overflow: hidden; border: 1px solid #334155; }
+        .sprint-fill { height: 100%; width: 100%; background: #4ade80; transition: width 0.08s; }
+
+        .game-container { position: relative; }
+        canvas {
+            background: #0b111e;
+            border: 3px solid #2b3a55;
+            border-radius: 14px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.55);
+            display: block;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(11, 17, 30, 0.94);
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 20px;
+            text-align: center;
+        }
+        .overlay.hidden { display: none; }
+        .overlay h1 { font-size: 2.3rem; color: #4ade80; text-shadow: 0 0 15px rgba(74,222,128,0.4); }
+        .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
+
+        .btn {
+            padding: 11px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+            transition: transform 0.12s, filter 0.12s;
+        }
+        .btn:hover:not(:disabled) { transform: scale(1.04); filter: brightness(1.1); }
+        .btn-green { background: #16a34a; box-shadow: 0 0 18px rgba(22,163,74,0.45); }
+        .btn-blue { background: #2563eb; }
+        .btn-red { background: #dc2626; }
+        .btn-gray { background: #334155; }
+
+        .search-box {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid #38bdf8;
+            border-radius: 12px;
+            padding: 14px 20px;
+            width: 460px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .slot-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.85rem; }
+        .slot-item { background: #0f172a; padding: 6px 10px; border-radius: 7px; border: 1px solid #1e293b; }
+        .hint { color: #94a3b8; font-size: 0.85rem; max-width: 640px; line-height: 1.45; }
+    </style>
+</head>
+<!-- === TEIL 2: SPIELFELD-HTML & MAP-AUSWAHL-OVERLAY === -->
+<body>
+
+    <div class="top-nav">
+        <a href="../index.html" class="back-btn">⬅ Hauptmenü</a>
+        <div class="hud">
+            <div style="color:#38bdf8; font-weight:bold;" id="hud-map-name">Map: Klassik</div>
+            <div id="hud-scores" style="display:flex; gap:10px;"></div>
+            <div class="sprint-wrap">⚡<div class="sprint-bar"><div class="sprint-fill" id="sp-bar"></div></div></div>
+            <button class="btn btn-gray" style="padding:5px 10px; font-size:0.8rem;" onclick="openMenu()">Menü</button>
+        </div>
+    </div>
+
+    <div class="game-container">
+        <canvas id="game" width="860" height="500"></canvas>
+
+        <div class="overlay" id="menu-overlay">
+            <h1 id="menu-title">⚔️ SNACKE ARENA</h1>
+            <p id="menu-sub" class="hint">
+                <strong>Du spielst als:</strong> <span id="my-acc-label" style="color:#4ade80; font-weight:bold;">Spieler</span> &nbsp;|&nbsp;
+                Steuerung: <strong>W/A/S/D</strong> oder <strong>Pfeiltasten</strong> &nbsp;|&nbsp; Sprint: <strong>Shift / Leertaste</strong>
+            </p>
+
+            <div class="row" id="map-selector">
+                <button class="btn btn-blue" id="map-btn-0" onclick="selectMap(0)">🟩 Klassik</button>
+                <button class="btn btn-gray" id="map-btn-1" onclick="selectMap(1)">➕ Kreuz-Festung</button>
+                <button class="btn btn-gray" id="map-btn-2" onclick="selectMap(2)">🏛️ Säulen-Arena</button>
+                <button class="btn btn-gray" id="map-btn-3" onclick="selectMap(3)">🚧 Korridore</button>
+                <button class="btn btn-gray" id="map-btn-4" onclick="selectMap(4)">🎲 Zufall</button>
+            </div>
+
+            <div class="row" id="start-btns">
+                <button class="btn btn-green" onclick="startMatchmaking()">🔍 Spiel suchen (Online + Bots)</button>
+                <button class="btn btn-blue" onclick="startInstantBotMatch()">⚡ Sofort starten (vs 3 Bots)</button>
+            </div>
+
+            <div class="search-box" id="search-panel" style="display:none;">
+                <strong id="search-timer" style="color:#facc15; font-size:1.05rem;">🔍 Suche Spieler... (10s)</strong>
+                <div class="slot-list" id="slot-list"></div>
+                <button class="btn btn-red" style="padding:7px 14px; font-size:0.85rem;" onclick="cancelSearch()">✖ Abbrechen</button>
+            </div>
+        </div>
+    </div>
+<!-- === TEIL 3: MUSIK, SOUNDS, MAPS & VARIABLEN === -->
+    <script>
+        const canvas = document.getElementById("game");
+        const ctx = canvas.getContext("2d");
+
+        const FB_PART1 = "https://spielesammlung-live-default-rtdb";
+        const FB_PART2 = ".europe-west1.firebasedatabase.app";
+        const FIREBASE_DB = FB_PART1 + FB_PART2;
+
+        const GRID = 20;
+        const COLS = canvas.width / GRID;
+        const ROWS = canvas.height / GRID;
+
+        const sess = JSON.parse(localStorage.getItem("aktive_session") || "null");
+        const MY_NAME = (sess && sess.name) ? sess.name : "Spieler";
+        const MY_ID = "p_" + Math.random().toString(36).substring(2, 9);
+        document.getElementById("my-acc-label").textContent = MY_NAME;
+
+        const appSettings = JSON.parse(localStorage.getItem("app_settings") || "null") || { music: false, volume: 0.4, sfx: true };
+        const bgPlaylist = [
+            { mp3: "../assets/song1.mp3", ogg: "../assets/song1.ogg" },
+            { mp3: "../assets/song2.mp3", ogg: "../assets/song2.ogg" }
+        ];
+        let bgIdx = 0, bgTriedOgg = false;
+        const gameMusic = new Audio(bgPlaylist[0].mp3);
+        gameMusic.volume = appSettings.volume ?? 0.4;
+        gameMusic.addEventListener("ended", () => { bgIdx = (bgIdx + 1) % bgPlaylist.length; bgTriedOgg = false; gameMusic.src = bgPlaylist[bgIdx].mp3; if (appSettings.music) gameMusic.play().catch(() => {}); });
+        gameMusic.addEventListener("error", () => { if (!bgTriedOgg) { bgTriedOgg = true; gameMusic.src = bgPlaylist[bgIdx].ogg; if (appSettings.music) gameMusic.play().catch(() => {}); } });
+        if (appSettings.music) gameMusic.play().catch(() => window.addEventListener("pointerdown", () => gameMusic.play().catch(() => {}), { once: true }));
+
+        let audioCtx = null;
+        function playTone(freq, type = "sine", dur = 0.12) {
+            const s = JSON.parse(localStorage.getItem("app_settings") || "null");
+            if (s && s.sfx === false) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === "suspended") audioCtx.resume();
+                const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+                osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                g.gain.setValueAtTime(0.14, audioCtx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+                osc.connect(g); g.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + dur + 0.02);
+            } catch (e) {}
+        }
+
+        const MAPS = [
+            { name: "Klassik", walls: [] },
+            {
+                name: "Kreuz-Festung",
+                walls: [
+                    { x: 13, y: 7, w: 5, h: 1 }, { x: 13, y: 7, w: 1, h: 4 },
+                    { x: 25, y: 7, w: 5, h: 1 }, { x: 29, y: 7, w: 1, h: 4 },
+                    { x: 13, y: 17, w: 5, h: 1 }, { x: 13, y: 14, w: 1, h: 4 },
+                    { x: 25, y: 17, w: 5, h: 1 }, { x: 29, y: 14, w: 1, h: 4 }
+                ]
+            },
+            {
+                name: "Säulen-Arena",
+                walls: [
+                    { x: 11, y: 6, w: 2, h: 2 }, { x: 20, y: 6, w: 2, h: 2 }, { x: 29, y: 6, w: 2, h: 2 },
+                    { x: 11, y: 17, w: 2, h: 2 }, { x: 20, y: 17, w: 2, h: 2 }, { x: 29, y: 17, w: 2, h: 2 }
+                ]
+            },
+            {
+                name: "Korridore",
+                walls: [
+                    { x: 9, y: 8, w: 10, h: 1 }, { x: 24, y: 8, w: 10, h: 1 },
+                    { x: 9, y: 16, w: 10, h: 1 }, { x: 24, y: 16, w: 10, h: 1 }
+                ]
+            }
+        ];
+
+        const PLAYER_STYLES = [
+            { color: "#22c55e", head: "#86efac", x: 4, y: 4, dx: 1, dy: 0 },
+            { color: "#0284c7", head: "#7dd3fc", x: COLS - 5, y: ROWS - 5, dx: -1, dy: 0 },
+            { color: "#ea580c", head: "#fdba74", x: COLS - 5, y: 4, dx: -1, dy: 0 },
+            { color: "#9333ea", head: "#d8b4fe", x: 4, y: ROWS - 5, dx: 1, dy: 0 }
+        ];
+        const BOT_NAMES = ["Bot Alpha", "Bot Turbo", "Bot Viper", "Bot Shadow"];
+
+        let selectedMapChoice = 0;
+        let activeMapIdx = 0;
+        let snakes = [], foods = [], keys = {};
+        let running = false, matchId = "", isHost = true, mySlot = 0, searchInterval = null;
+<!-- === TEIL 4: MAP-AUSWAHL, MATCHMAKING & BOT-AUFFÜLLUNG === -->
+        function selectMap(idx) {
+            selectedMapChoice = idx;
+            for (let i = 0; i <= 4; i++) {
+                const b = document.getElementById("map-btn-" + i);
+                if (b) b.className = (i === idx) ? "btn btn-blue" : "btn btn-gray";
+            }
+        }
+
+        function resolveMapIndex() {
+            if (selectedMapChoice === 4) return Math.floor(Math.random() * MAPS.length);
+            return selectedMapChoice;
+        }
+
+        function openMenu(title = "⚔️ SNACKE ARENA", sub = "") {
+            running = false;
+            cancelSearch();
+            document.getElementById("menu-title").textContent = title;
+            if (sub) document.getElementById("menu-sub").innerHTML = sub;
+            document.getElementById("menu-overlay").classList.remove("hidden");
+        }
+
+        function cancelSearch() {
+            if (searchInterval) { clearInterval(searchInterval); searchInterval = null; }
+            document.getElementById("search-panel").style.display = "none";
+            document.getElementById("start-btns").style.display = "flex";
+        }
+
+        function renderSearchSlots(players) {
+            const box = document.getElementById("slot-list");
+            box.innerHTML = "";
+            for (let i = 0; i < 4; i++) {
+                const p = players[i];
+                const div = document.createElement("div");
+                div.className = "slot-item";
+                div.innerHTML = p ? `<span style="color:#4ade80;">👤 ${p.name}</span>` : `<span style="color:#64748b;">🤖 Bot-Platz frei...</span>`;
+                box.appendChild(div);
+            }
+        }
+
+        async function startMatchmaking() {
+            cancelSearch();
+            document.getElementById("start-btns").style.display = "none";
+            document.getElementById("search-panel").style.display = "flex";
+
+            try {
+                const r = await fetch(`${FIREBASE_DB}/snackeQueue.json?t=${Date.now()}`);
+                const q = await r.json();
+                const now = Date.now();
+
+                if (q && q.status === "searching" && (now - q.createdAt) < 12000 && q.players && q.players.length < 4) {
+                    matchId = q.matchId; isHost = false; mySlot = q.players.length;
+                    activeMapIdx = q.mapIdx ?? 0;
+                    q.players.push({ id: MY_ID, name: MY_NAME });
+                    await fetch(`${FIREBASE_DB}/snackeQueue/players.json`, { method: "PUT", body: JSON.stringify(q.players) });
+                } else {
+                    matchId = "m_" + now; isHost = true; mySlot = 0;
+                    activeMapIdx = resolveMapIndex();
+                    const newQueue = { matchId, status: "searching", mapIdx: activeMapIdx, createdAt: now, players: [{ id: MY_ID, name: MY_NAME }] };
+                    await fetch(`${FIREBASE_DB}/snackeQueue.json`, { method: "PUT", body: JSON.stringify(newQueue) });
+                }
+            } catch (e) { startInstantBotMatch(); return; }
+
+            let countdown = 10;
+            searchInterval = setInterval(async () => {
+                countdown--;
+                try {
+                    const r = await fetch(`${FIREBASE_DB}/snackeQueue.json?t=${Date.now()}`);
+                    const q = await r.json();
+                    if (!q || q.matchId !== matchId) return;
+
+                    renderSearchSlots(q.players || []);
+                    document.getElementById("search-timer").textContent = `🔍 Suche Spieler (${MAPS[q.mapIdx ?? 0].name})... Start in ${Math.max(0, countdown)}s`;
+
+                    if (!isHost && q.status === "started") {
+                        clearInterval(searchInterval); searchInterval = null;
+                        activeMapIdx = q.mapIdx ?? 0;
+                        document.getElementById("hud-map-name").textContent = "Map: " + MAPS[activeMapIdx].name;
+                        document.getElementById("search-panel").style.display = "none";
+                        document.getElementById("start-btns").style.display = "flex";
+                        document.getElementById("menu-overlay").classList.add("hidden");
+                        running = true;
+                        return;
+                    }
+
+                    if (isHost && (countdown <= 0 || (q.players && q.players.length >= 4))) {
+                        clearInterval(searchInterval); searchInterval = null;
+                        await fetch(`${FIREBASE_DB}/snackeQueue/status.json`, { method: "PUT", body: JSON.stringify("started") });
+                        launchArenaWithPlayers(q.players || [{ id: MY_ID, name: MY_NAME }], activeMapIdx);
+                    }
+                } catch (e) { if (countdown <= 0) startInstantBotMatch(); }
+            }, 1000);
+        }
+
+        function startInstantBotMatch() {
+            cancelSearch();
+            matchId = "local_" + Date.now();
+            isHost = true; mySlot = 0;
+            launchArenaWithPlayers([{ id: MY_ID, name: MY_NAME }], resolveMapIndex());
+        }
+<!-- === TEIL 5: ARENA-INITIALISIERUNG, WÄNDE & BOT-KI === -->
+        function isWallCell(x, y) {
+            const map = MAPS[activeMapIdx] || MAPS[0];
+            return map.walls.some(w => x >= w.x && x < w.x + w.w && y >= w.y && y < w.y + w.h);
+        }
+
+        function makeSnake(slot, name, isBot) {
+            const st = PLAYER_STYLES[slot];
+            return {
+                slot, name, isBot,
+                body: [
+                    { x: st.x, y: st.y },
+                    { x: st.x - st.dx, y: st.y - st.dy },
+                    { x: st.x - st.dx * 2, y: st.y - st.dy * 2 }
+                ],
+                dir: { x: st.dx, y: st.dy },
+                nextDir: { x: st.dx, y: st.dy },
+                score: 0, energy: 100, overheated: false, sprinting: false,
+                color: st.color, headColor: st.head, alive: true
+            };
+        }
+
+        function launchArenaWithPlayers(humanPlayers, mapIdx) {
+            activeMapIdx = mapIdx;
+            document.getElementById("hud-map-name").textContent = "Map: " + MAPS[activeMapIdx].name;
+            snakes = [];
+            for (let i = 0; i < 4; i++) {
+                if (humanPlayers[i]) snakes.push(makeSnake(i, humanPlayers[i].name, false));
+                else snakes.push(makeSnake(i, BOT_NAMES[i], true));
+            }
+            foods = [];
+            spawnFoods(6);
+            updateHud();
+            document.getElementById("search-panel").style.display = "none";
+            document.getElementById("start-btns").style.display = "flex";
+            document.getElementById("menu-overlay").classList.add("hidden");
+            running = true;
+        }
+
+        function spawnFoods(count = 6) {
+            while (foods.length < count) {
+                const fx = Math.floor(Math.random() * COLS);
+                const fy = Math.floor(Math.random() * ROWS);
+                const blocked = isWallCell(fx, fy) || snakes.some(sn => sn.alive && sn.body.some(s => s.x === fx && s.y === fy));
+                if (!blocked) foods.push({ x: fx, y: fy, golden: Math.random() < 0.22 });
+            }
+        }
+
+        window.addEventListener("keydown", e => {
+            keys[e.code] = true;
+            if (!running || !snakes[mySlot]) return;
+            const me = snakes[mySlot];
+            if ((e.code === "KeyW" || e.code === "ArrowUp") && me.dir.y === 0)    me.nextDir = { x: 0, y: -1 };
+            if ((e.code === "KeyS" || e.code === "ArrowDown") && me.dir.y === 0)  me.nextDir = { x: 0, y: 1 };
+            if ((e.code === "KeyA" || e.code === "ArrowLeft") && me.dir.x === 0)  me.nextDir = { x: -1, y: 0 };
+            if ((e.code === "KeyD" || e.code === "ArrowRight") && me.dir.x === 0) me.nextDir = { x: 1, y: 0 };
+        });
+        window.addEventListener("keyup", e => { keys[e.code] = false; });
+
+        function isCellBlocked(x, y) {
+            if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return true;
+            if (isWallCell(x, y)) return true;
+            return snakes.some(sn => sn.alive && sn.body.some(s => s.x === x && s.y === y));
+        }
+
+        function updateBotAI(bot) {
+            if (!bot.alive) return;
+            const head = bot.body[0];
+            const dirs = [{ x: 0, y: -1 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 1, y: 0 }]
+                .filter(d => !(d.x === -bot.dir.x && d.y === -bot.dir.y));
+
+            let target = foods[0] || { x: Math.floor(COLS / 2), y: Math.floor(ROWS / 2) };
+            let bestDist = 9999;
+            foods.forEach(f => {
+                const d = Math.hypot(f.x - head.x, f.y - head.y);
+                if (d < bestDist) { bestDist = d; target = f; }
+            });
+
+            let bestDir = bot.dir, bestScore = -99999;
+            dirs.forEach(d => {
+                const nx = head.x + d.x, ny = head.y + d.y;
+                if (isCellBlocked(nx, ny)) return;
+                let sc = -Math.hypot(target.x - nx, target.y - ny) * 10;
+                if (isCellBlocked(nx + d.x, ny + d.y)) sc -= 20;
+                if (sc > bestScore) { bestScore = sc; bestDir = d; }
+            });
+            bot.nextDir = bestDir;
+            updateSprint(bot, bot.energy > 70 && bestDist < 8);
+        }
+<!-- === TEIL 6: SPRINT, BEWEGUNG & ONLINE-SYNCHRONISATION === -->
+        function updateSprint(snake, wantsSprint) {
+            if (wantsSprint && !snake.overheated && snake.energy > 0) {
+                snake.sprinting = true;
+                snake.energy = Math.max(0, snake.energy - 3.2);
+                if (snake.energy === 0) snake.overheated = true;
+            } else {
+                snake.sprinting = false;
+                snake.energy = Math.min(100, snake.energy + 1.4);
+                if (snake.energy >= 45) snake.overheated = false;
+            }
+        }
+
+        function stepSnake(snake) {
+            if (!snake.alive) return;
+            snake.dir = { ...snake.nextDir };
+            const nh = { x: snake.body[0].x + snake.dir.x, y: snake.body[0].y + snake.dir.y };
+            if (isCellBlocked(nh.x, nh.y)) {
+                snake.alive = false;
+                if (snake.slot === mySlot) playTone(180, "sawtooth", 0.3);
+                return;
+            }
+            snake.body.unshift(nh);
+            const fIdx = foods.findIndex(f => f.x === nh.x && f.y === nh.y);
+            if (fIdx >= 0) {
+                const isGold = foods[fIdx].golden;
+                snake.score += isGold ? 3 : 1;
+                if (isGold) snake.body.push({ ...snake.body[snake.body.length - 1] });
+                foods.splice(fIdx, 1);
+                spawnFoods(6);
+                if (snake.slot === mySlot) playTone(isGold ? 760 : 520, "triangle", 0.1);
+            } else {
+                snake.body.pop();
+            }
+        }
+
+        function updateHud() {
+            const box = document.getElementById("hud-scores");
+            box.innerHTML = snakes.map(s =>
+                `<span style="color:${s.headColor}; font-weight:bold; opacity:${s.alive ? 1 : 0.45};">${s.name}: ${s.score}</span>`
+            ).join(" | ");
+
+            const me = snakes[mySlot];
+            if (me) {
+                const bar = document.getElementById("sp-bar");
+                bar.style.width = me.energy + "%";
+                bar.style.background = me.overheated ? "#ef4444" : "#4ade80";
+            }
+        }
+
+        async function syncOnlineArena(isHalf) {
+            const me = snakes[mySlot];
+            const wantsSp = !!(keys["ShiftLeft"] || keys["ShiftRight"] || keys["Space"]);
+
+            if (isHost) {
+                updateSprint(me, wantsSp);
+                if (!matchId.startsWith("local_")) {
+                    try {
+                        const r = await fetch(`${FIREBASE_DB}/snackeMatches/${matchId}/inputs.json?t=${Date.now()}`);
+                        const inputs = await r.json();
+                        if (inputs) {
+                            snakes.forEach(s => {
+                                if (!s.isBot && s.slot !== mySlot && inputs[s.slot]) {
+                                    s.nextDir = inputs[s.slot].dir || s.nextDir;
+                                    updateSprint(s, !!inputs[s.slot].sprint);
+                                }
+                            });
+                        }
+                    } catch (e) {}
+                }
+
+                snakes.forEach(s => {
+                    if (s.isBot) updateBotAI(s);
+                    if (!isHalf || s.sprinting) stepSnake(s);
+                });
+
+                const alive = snakes.filter(s => s.alive);
+                if (alive.length <= 1) {
+                    running = false;
+                    const winner = alive[0] || [...snakes].sort((a, b) => b.score - a.score)[0];
+                    if (!matchId.startsWith("local_")) {
+                        fetch(`${FIREBASE_DB}/snackeMatches/${matchId}/state.json`, { method: "PUT", body: JSON.stringify({ snakes, foods, running: false, winnerName: winner.name }) }).catch(() => {});
+                    }
+                    openMenu(`🏆 ${winner.name.toUpperCase()} GEWINNT!`, `Endstand: ${snakes.map(s => `${s.name} (${s.score})`).join(" • ")}`);
+                    return;
+                }
+
+                if (!matchId.startsWith("local_")) {
+                    fetch(`${FIREBASE_DB}/snackeMatches/${matchId}/state.json`, { method: "PUT", body: JSON.stringify({ snakes, foods, running: true }) }).catch(() => {});
+                }
+            } else {
+                try {
+                    await fetch(`${FIREBASE_DB}/snackeMatches/${matchId}/inputs/${mySlot}.json`, {
+                        method: "PUT", body: JSON.stringify({ dir: me.nextDir, sprint: wantsSp })
+                    });
+                    const r = await fetch(`${FIREBASE_DB}/snackeMatches/${matchId}/state.json?t=${Date.now()}`);
+                    const st = await r.json();
+                    if (st && st.snakes) {
+                        snakes = st.snakes; foods = st.foods || [];
+                        if (!st.running) {
+                            running = false;
+                            openMenu(`🏆 ${(st.winnerName || "SIEGER").toUpperCase()} GEWINNT!`, `Endstand: ${snakes.map(s => `${s.name} (${s.score})`).join(" • ")}`);
+                        }
+                    }
+                } catch (e) {}
+            }
+        }
+<!-- === TEIL 7: ZEICHNEN (MIT MAP-WÄNDEN) & GAME-LOOP === -->
+        function drawScene() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = "rgba(255,255,255,0.035)";
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= canvas.width; x += GRID) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+            for (let y = 0; y <= canvas.height; y += GRID) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+            const map = MAPS[activeMapIdx] || MAPS[0];
+            map.walls.forEach(w => {
+                ctx.fillStyle = "#334155";
+                ctx.strokeStyle = "#64748b";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(w.x * GRID + 1, w.y * GRID + 1, w.w * GRID - 2, w.h * GRID - 2, 6);
+                ctx.fill();
+                ctx.stroke();
+            });
+
+            foods.forEach(f => {
+                ctx.beginPath();
+                ctx.arc(f.x * GRID + GRID / 2, f.y * GRID + GRID / 2, f.golden ? 8 : 6.5, 0, Math.PI * 2);
+                ctx.fillStyle = f.golden ? "#facc15" : "#ef4444";
+                ctx.fill();
+            });
+
+            snakes.forEach(snake => {
+                if (!snake.alive) return;
+                snake.body.forEach((seg, idx) => {
+                    ctx.fillStyle = idx === 0 ? snake.headColor : snake.color;
+                    ctx.beginPath();
+                    ctx.roundRect(seg.x * GRID + 1, seg.y * GRID + 1, GRID - 2, GRID - 2, idx === 0 ? 7 : 5);
+                    ctx.fill();
+                });
+                const head = snake.body[0];
+                ctx.fillStyle = "white";
+                ctx.font = "bold 12px Segoe UI";
+                ctx.textAlign = "center";
+                ctx.fillText(snake.name, head.x * GRID + GRID / 2, head.y * GRID - 5);
+            });
+        }
+
+        let tickCount = 0;
+        setInterval(async () => {
+            if (!running) return;
+            tickCount++;
+            await syncOnlineArena(tickCount % 2 === 1);
+            updateHud();
+        }, 65);
+
+        function renderLoop() {
+            drawScene();
+            requestAnimationFrame(renderLoop);
+        }
+        requestAnimationFrame(renderLoop);
+    </script>
+</body>
+</html>
