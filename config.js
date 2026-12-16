@@ -1,7 +1,6 @@
 const SPIELESAMMLUNG = {
-    "version": "v1.0",
+    "version": "v1.0patch",
     "updates": [
-        "test",
         "snacke_1v1 fertiggesctellt",
         "Angry Birds fertiggestellt",
         "Account-System für Multiplayer-Namen hinzugefügt",
@@ -21,14 +20,14 @@ const SPIELESAMMLUNG = {
             "beschreibung": "Mit Bumerang-Vogel & Flugbahn",
             "datei": "spiele/angrybirds.html",
             "bild": "assets/birds.png",
-            "comingSoon": true
+            "comingSoon": false
         },
         {
             "titel": "snacke_1v1",
             "beschreibung": "simpels 1v1",
             "datei": "spiele/snacke_1v1.html",
             "bild": "assets/snacke_1v1.png",
-            "comingSoon": true
+            "comingSoon": false
         }
     ]
 };
