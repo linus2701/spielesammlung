@@ -553,7 +553,7 @@
                 updateList.appendChild(li);
             });
 
-            document.getElementById("admin-log-panel").innerHTML = adminModeActive ? `<div class="admin-log-tools"><div class="admin-row"><input class="admin-input" id="new-ver-text" style="max-width:75px;" value="${appData.version}" placeholder="v1.3"><input class="admin-input" id="new-log-text" placeholder="Neuer Update-Eintrag..."><button class="btn-small" onclick="addLogEntry()">+</button></div><button class="btn-small" style="background:#16a34a; width:100%;" onclick="downloadConfigFile()">💾 Saubere config.js für Spieler speichern</button></div>` : "";
+            document.getElementById("admin-log-panel").innerHTML = adminModeActive ? `<div class="admin-log-tools"><div class="admin-row"><input class="admin-input" id="new-ver-text" style="max-width:75px;" value="${appData.version}" placeholder="v1.3"><input class="admin-input" id="new-log-text" placeholder="Neuer Update-Eintrag..."><button class="btn-small" onclick="addLogEntry()">+</button></div><button class="btn-small" style="background:#16a34a; width:100%;" onclick="downloadConfigFile()">💾 1. config.js speichern</button><button class="btn-small" style="background:#2563eb; width:100%;" onclick="announceOnlineUpdate()">📢 2. Update für alle ausrufen</button><span id="up-announce-msg" style="font-size:0.8rem; color:#4ade80;"></span></div>` : "";
 
             const grid = document.getElementById("game-grid"); grid.innerHTML = "";
             appData.spiele.forEach((spiel, idx) => {
@@ -575,7 +575,7 @@
                 grid.appendChild(addCard);
             }
         }
-<!-- === TEIL 8: FIREBASE LIVE-EVENTS & ONLINE-UPDATE-CHECK === -->
+<!-- === TEIL 8: FIREBASE LIVE-EVENTS & ONLINE-UPDATE-SYSTEM === -->
         const FB_PART1 = "https://spielesammlung-live-default-rtdb";
         const FB_PART2 = ".europe-west1.firebasedatabase.app";
         const FIREBASE_DB = FB_PART1 + FB_PART2;
@@ -633,18 +633,28 @@
             } catch (e) {}
         }
 
+        async function announceOnlineUpdate() {
+            const msg = document.getElementById("up-announce-msg");
+            if (msg) msg.textContent = "⏳ Sende Update-Info...";
+            const payload = {
+                version: appData.version,
+                updates: appData.updates.slice(0, 4),
+                publishedAt: Date.now()
+            };
+            try {
+                await fetch(`${FIREBASE_DB}/latestUpdate.json`, { method: "PUT", body: JSON.stringify(payload) });
+                if (msg) msg.textContent = "✅ Update " + appData.version + " ist live!";
+            } catch (e) { if (msg) msg.textContent = "❌ Fehler!"; }
+        }
+
         async function checkForOnlineUpdate() {
             try {
-                const cfg1 = "https://raw." + "githubusercontent.com";
-                const cfg2 = "/linus2701/spielesammlung/main/config.js?t=" + Date.now();
-                const res = await fetch(cfg1 + cfg2);
+                const res = await fetch(`${FIREBASE_DB}/latestUpdate.json?t=${Date.now()}`);
                 if (!res.ok) return;
-                const jsText = await res.text();
-                const jsonPart = jsText.replace(/^[\s\S]*?const\s+SPIELESAMMLUNG\s*=\s*/, "").replace(/;\s*$/, "");
-                const remoteConfig = JSON.parse(jsonPart);
-                if (remoteConfig.version && remoteConfig.version !== appData.version) {
-                    const logHtml = (remoteConfig.updates || []).slice(0, 4).map(u => `<li>${u}</li>`).join("");
-                    document.getElementById("up-pop-text").innerHTML = `Neue Version <strong>${remoteConfig.version}</strong> ist online (du hast ${appData.version}):<ul style="margin-top:8px; padding-left:18px; color:var(--text-muted);">${logHtml}</ul>`;
+                const remote = await res.json();
+                if (remote && remote.version && remote.version !== appData.version) {
+                    const logHtml = (remote.updates || []).map(u => `<li>${u}</li>`).join("");
+                    document.getElementById("up-pop-text").innerHTML = `Neue Version <strong>${remote.version}</strong> ist online (du hast ${appData.version}):<ul style="margin-top:8px; padding-left:18px; color:var(--text-muted);">${logHtml}</ul>`;
                     document.getElementById("update-popup-modal").classList.remove("hidden");
                 }
             } catch (e) {}
