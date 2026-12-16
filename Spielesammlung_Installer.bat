@@ -1,12 +1,14 @@
 @echo off
-title Spielesammlung - Installer & Updater
+title Spielesammlung Installer
 color 0B
 echo ==================================================
-echo      SPIELESAMMLUNG - INSTALLER ^& UPDATER
+echo      SPIELESAMMLUNG - INSTALLER UND UPDATER
 echo ==================================================
 echo.
 
 set "APP_DIR=%LOCALAPPDATA%\Spielesammlung"
+set "GH_USER=linus2701"
+set "GH_REPO=spielesammlung"
 set "ZIP_URL=https://github.com"
 set "ZIP_FILE=%TEMP%\spielesammlung_update.zip"
 set "EXTRACT_DIR=%TEMP%\spielesammlung_extract"
