@@ -580,13 +580,18 @@
         const FB_PART2 = ".europe-west1.firebasedatabase.app";
         const FIREBASE_DB = FB_PART1 + FB_PART2;
 
-        function downloadInstaller() {
+        async function downloadInstaller() {
             const gh1 = "https://raw." + "githubusercontent.com";
-            const gh2 = "/linus2701/spielesammlung/main/Spielesammlung_Installer.bat";
-            const a = document.createElement("a");
-            a.href = gh1 + gh2;
-            a.download = "Spielesammlung_Installer.bat";
-            a.click();
+            const gh2 = "/linus2701/spielesammlung/main/Spielesammlung_Installer.bat?t=" + Date.now();
+            try {
+                const res = await fetch(gh1 + gh2);
+                const text = await res.text();
+                const blob = new Blob([text], { type: "application/octet-stream" });
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(blob);
+                a.download = "Spielesammlung_Installer.bat";
+                a.click();
+            } catch (e) {}
         }
 
         async function publishLiveEvent() {
