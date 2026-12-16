@@ -1,6 +1,7 @@
 const SPIELESAMMLUNG = {
     "version": "v1.0",
     "updates": [
+        "test",
         "snacke_1v1 fertiggesctellt",
         "Angry Birds fertiggestellt",
         "Account-System für Multiplayer-Namen hinzugefügt",
