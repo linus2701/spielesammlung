@@ -293,7 +293,7 @@
         <div class="modal-box" style="border-color:#22c55e;">
             <h2>🚀 Neues Update verfügbar!</h2>
             <div id="up-pop-text" style="font-size:0.92rem; line-height:1.45;"></div>
-            <p style="font-size:0.8rem; color:var(--text-muted);">Klicke auf Herunterladen und starte danach die heruntergeladene Datei <strong>Spielesammlung_Installer.bat</strong> (Account & Highscores bleiben erhalten!).</p>
+            <p style="font-size:0.8rem; color:var(--text-muted);">Klicke auf Herunterladen, entpacke die neue <strong>Spielesammlung_Setup.zip</strong> und starte <strong>Installieren.cmd</strong> (Account & Highscores bleiben erhalten!).</p>
             <div style="display:flex; gap:8px; margin-top:4px;">
                 <button class="btn-small" style="flex:1; padding:10px; background:#16a34a;" onclick="downloadInstaller()">⬇️ Update herunterladen</button>
                 <button class="btn-small" style="background:#475569;" onclick="document.getElementById('update-popup-modal').classList.add('hidden')">Später</button>
@@ -589,13 +589,45 @@
         };
 
         async function downloadInstaller() {
-            const gh1 = "https://raw." + "githubusercontent.com";
-            const gh2 = "/linus2701/spielesammlung/main/Spielesammlung_Installer.bat?t=" + Date.now();
+            const button = document.querySelector("#update-popup-modal button[onclick='downloadInstaller()']");
+            if (button) {
+                button.disabled = true;
+                button.textContent = "⏳ ZIP wird geladen...";
+            }
+
+            const releaseUrl = "https://github.com/linus2701/spielesammlung/releases/latest/download/Spielesammlung_Setup.zip";
+            const localUrl = "Spielesammlung_Setup.zip";
+
             try {
-                const res = await fetch(gh1 + gh2);
-                const blob = new Blob([await res.text()], { type: "application/octet-stream" });
-                const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Spielesammlung_Installer.bat"; a.click();
-            } catch (e) {}
+                let response;
+                try {
+                    response = await fetch(releaseUrl, { cache: "no-store" });
+                    if (!response.ok) throw new Error("Release-ZIP nicht gefunden");
+                } catch (releaseError) {
+                    response = await fetch(localUrl, { cache: "no-store" });
+                }
+
+                if (!response.ok) throw new Error("ZIP konnte nicht heruntergeladen werden");
+
+                const blob = await response.blob();
+                const objectUrl = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = objectUrl;
+                a.download = "Spielesammlung_Setup.zip";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(objectUrl);
+            } catch (error) {
+                if (button) button.textContent = "❌ Download fehlgeschlagen";
+                alert("Die neue Setup-ZIP konnte nicht geladen werden. Prüfe deine Internetverbindung.");
+                return;
+            }
+
+            if (button) {
+                button.disabled = false;
+                button.textContent = "⬇️ Update herunterladen";
+            }
         }
 
         function fillEventGameSelect() {
