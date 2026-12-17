@@ -1,5 +1,5 @@
 const SPIELESAMMLUNG = {
-    "version": "v1.1.1 alpha",
+    "version": "v1.1 alpha",
     "updates": [
         "neue games in planung",
         "spezial event hinzugefügt",

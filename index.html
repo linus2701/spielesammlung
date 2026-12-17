@@ -595,7 +595,7 @@
                 button.textContent = "⏳ ZIP wird geladen...";
             }
 
-            const releaseUrl = "https://github.com/linus2701/spielesammlung/releases/latest/download/Spielesammlung_Setup.zip";
+            const releaseUrl = "https://github.com/linus2701/spielesammlung/releases/latest/download/Spielesammlung_Setup.zip?download=1";
             const localUrl = "Spielesammlung_Setup.zip";
 
             try {
@@ -604,12 +604,34 @@
                     response = await fetch(releaseUrl, { cache: "no-store" });
                     if (!response.ok) throw new Error("Release-ZIP nicht gefunden");
                 } catch (releaseError) {
-                    response = await fetch(localUrl, { cache: "no-store" });
+                    response = await fetch(localUrl + "?download=1", { cache: "no-store" });
                 }
 
                 if (!response.ok) throw new Error("ZIP konnte nicht heruntergeladen werden");
 
                 const blob = await response.blob();
+                const signature = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+                const isZip = signature[0] === 0x50 && signature[1] === 0x4b &&
+                    (signature[2] === 0x03 || signature[2] === 0x05 || signature[2] === 0x07);
+
+                if (!isZip) {
+                    response = await fetch(localUrl + "?download=1", { cache: "no-store" });
+                    if (!response.ok) throw new Error("Lokale ZIP nicht gefunden");
+                    const localBlob = await response.blob();
+                    const localSignature = new Uint8Array(await localBlob.slice(0, 4).arrayBuffer());
+                    if (localSignature[0] !== 0x50 || localSignature[1] !== 0x4b) {
+                        throw new Error("Ungültige Setup-Datei");
+                    }
+                    return downloadBlob(localBlob);
+                }
+
+                return downloadBlob(blob);
+            } catch (error) {
+                if (button) button.textContent = "❌ Download fehlgeschlagen";
+                alert("Die neue Setup-ZIP konnte nicht geladen werden. Prüfe deine Internetverbindung.");
+            }
+
+            function downloadBlob(blob) {
                 const objectUrl = URL.createObjectURL(blob);
                 const a = document.createElement("a");
                 a.href = objectUrl;
@@ -618,15 +640,10 @@
                 a.click();
                 document.body.removeChild(a);
                 URL.revokeObjectURL(objectUrl);
-            } catch (error) {
-                if (button) button.textContent = "❌ Download fehlgeschlagen";
-                alert("Die neue Setup-ZIP konnte nicht geladen werden. Prüfe deine Internetverbindung.");
-                return;
-            }
-
-            if (button) {
-                button.disabled = false;
-                button.textContent = "⬇️ Update herunterladen";
+                if (button) {
+                    button.disabled = false;
+                    button.textContent = "✅ ZIP gespeichert";
+                }
             }
         }
 
