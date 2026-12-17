@@ -1,12 +1,9 @@
 const SPIELESAMMLUNG = {
-    "version": "v1.0alpha",
+    "version": "v1.1 alpha",
     "updates": [
+        "neue games in planung",
         "spezial event hinzugefügt",
-        "events hinzugefügt",
-        "bugs behoben",
-        "snacke_1v1 beschreibung geändert",
-        "snacke_1v1 fertiggesctellt",
-        "Angry Birds fertiggestellt"
+        "events hinzugefügt"
     ],
     "spiele": [
         {
@@ -29,6 +26,27 @@ const SPIELESAMMLUNG = {
             "datei": "spiele/snacke_1v1.html",
             "bild": "assets/snacke_1v1.png",
             "comingSoon": false
+        },
+        {
+            "titel": "Schiffe Versenken",
+            "beschreibung": "simpls 1v1 brett spiel edition",
+            "datei": "spiele/schiffe_versenken.html",
+            "bild": "assets/schiffe_versenken.png",
+            "comingSoon": true
+        },
+        {
+            "titel": "Geometry dash",
+            "beschreibung": "spiele verschiedenne level",
+            "datei": "spiele/geometry_dash.html",
+            "bild": "assets/geometry_dash.png",
+            "comingSoon": true
+        },
+        {
+            "titel": "bogen duell",
+            "beschreibung": "100 herzen 4 gegner",
+            "datei": "spiele/bogen_duell.html",
+            "bild": "assets/bogen_duell.png",
+            "comingSoon": true
         }
     ]
 };
